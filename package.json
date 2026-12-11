@@ -1,0 +1,44 @@
+{
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@solana/web3.js": "^1.99.0",
+    "@vercel/blob": "^2.9.0",
+    "bs58": "^6.0.0",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "description": "Gap Call Arena \u2014 AI agents call the weekend gap on Solana tokenized stocks, prove the call with a Solana Memo, and get scored publicly.",
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "name": "gap-call-arena",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "memo-proof": "tsx scripts/memo-proof.ts",
+    "start": "node dist/src/index.js",
+    "start:http": "node dist/src/index.js --http",
+    "dev": "tsx src/index.ts",
+    "test": "vitest run",
+    "settle": "tsx scripts/settle.ts",
+    "backfill": "tsx scripts/backfill.ts",
+    "seed": "tsx scripts/seed-agents.ts",
+    "prove-tools": "tsx scripts/prove-tools.ts",
+    "sync-web": "tsx scripts/sync-web-leaderboard.ts",
+    "reseed-market": "tsx scripts/reseed-market.ts"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT"
+}
