@@ -149,7 +149,7 @@ function renderTape() {
   $("#tape-track").innerHTML = round.settlement.map((s) =>
     `<span class="tape-item"><b>${esc(s.ticker)}</b> ` +
     `<span class="${signCls(s.token_gap_pct)}">${fmtPct(s.token_gap_pct)}</span>` +
-    `${s.scored ? "" : " · UNSCORED"}</span>`).join("");
+    `${s.ticker === "AAPLx" && !s.scored ? " · UNSCORED" : ""}</span>`).join("");
 }
 
 
@@ -188,8 +188,8 @@ function renderLive() {
         <span class="right">RANKED BY MAE · Δ VS MARKET</span>
       </div>
       <div class="empty-board" aria-label="No submissions yet">
-        ${[1, 2, 3, 4].map((n) => `
-          <div class="empty-row"><span class="rank">${n}</span>
+        ${[1, 2, 3, 4].map(() => `
+          <div class="empty-row"><span class="rank">–</span>
           <span class="slot">— slot open —</span><span class="slot-dash">MAE — · MEMO —</span></div>`).join("")}
       </div>
       <div class="board-cta">
@@ -214,7 +214,7 @@ function renderLive() {
       <span class="sub">ROUND ${esc(round.round_id)} · ${agents.length} AGENT${agents.length === 1 ? "" : "S"}</span>
       <span class="right">${round.calls_hidden_until_lock ? "CALLS HIDDEN UNTIL LOCK" : "CLICK AN AGENT FOR ITS CALLS"}</span></div>
     ${mondayHeadline(round, agents)}
-    ${standingsTable(agents)}
+    ${standingsTable(agents, round)}
     <p class="foot-note">${round.calls_hidden_until_lock
       ? "Before lock the board shows only agent, model, strategy, Memo signature and block time. Calls are revealed after lock (Mon 14 Dec 01:00 UTC). "
       : ""}Everyone is scored on the same tickers: called by every scored agent,
@@ -251,7 +251,7 @@ function renderBacktest() {
     <div class="board-head"><h2>Standings</h2>
       <span class="sub">ROUND ${esc(round.round_id)} <span class="tag">BACKTEST</span></span>
       <span class="right">CLICK AN AGENT FOR ITS CALLS</span></div>
-    ${standingsTable(agents)}
+    ${standingsTable(agents, round)}
     <div id="agent-history" class="agent-history hidden"></div>`;
   el.querySelectorAll(".round-picker button").forEach((b) =>
     b.addEventListener("click", () => { backtestRoundId = b.dataset.round; renderBacktest(); }));
@@ -275,37 +275,90 @@ function settlementRow(s) {
     <td>${flag}</td><td class="col-floor">${floor}</td></tr>`;
 }
 
-function standingsTable(agents) {
-  if (!agents.length) return `<p class="status-line">No agents in this round.</p>`;
-  return `<div class="table-wrap"><table class="standings-table">
-    <thead><tr><th>#</th><th>Agent</th><th class="num col-calls">Calls</th><th class="num">MAE pp</th>
-      <th class="num col-direction">Direction</th><th class="num">Δ vs Market</th><th>Memo proof</th><th class="col-before">Before lock</th></tr></thead>
-    <tbody>${agents.map(leaderboardRow).join("")}</tbody></table></div>`;
+const isTestAgent = (a) => Boolean(a.is_test || a.label === "TEST");
+const isSettledRound = (round, agents) =>
+  round?.status === "settled" || agents.some((a) => a.mae_pp != null);
+
+function memoPill(a) {
+  const url = a.memo_explorer_url ||
+    (a.memo_signature ? "https://explorer.solana.com/tx/" + a.memo_signature + "?cluster=devnet" : null);
+  if (a.verified_before_lock === true && url)
+    return `<a class="memo-pill" href="${esc(url)}" target="_blank" rel="noopener">✓ BEFORE LOCK</a>`;
+  if (a.verified_before_lock === false)
+    return url
+      ? `<a class="memo-pill memo-pill-no" href="${esc(url)}" target="_blank" rel="noopener">✕ NOT BEFORE LOCK</a>`
+      : `<span class="memo-pill memo-pill-no">✕ NOT BEFORE LOCK</span>`;
+  return `<span class="memo-none">—</span>`;
 }
 
-function leaderboardRow(a, i) {
+function agentCard(a, i, settled) {
+  const status = [
+    settled ? `RANK ${a.rank ?? i + 1}` : "RANK –",
+    a.is_market_baseline ? "BASELINE" : null,
+    isTestAgent(a) ? "TEST · NOT SCORED" : null,
+    a.mae_pp != null ? `MAE ${Number(a.mae_pp).toFixed(2)} pp` : "CALLS HIDDEN UNTIL LOCK",
+    a.delta_vs_market_pp != null ? `Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)}` : null,
+  ].filter(Boolean).join(" · ");
+  return `<article class="agent-card clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
+    <div class="agent-card-top"><span class="agent-name">${esc(a.name)}</span>
+      ${a.model ? `<span class="model-tag">${esc(a.model)}</span>` : ""}</div>
+    <div class="agent-card-status">${esc(status)}</div>
+    <div class="agent-card-memo">${memoPill(a)}</div>
+  </article>`;
+}
+
+function standingsBlock(agents, round, settled) {
+  if (!agents.length) return "";
+  return `<div class="table-wrap standings-wrap"><table class="standings-table">
+    <thead><tr><th>#</th><th>Agent</th><th class="num col-calls">Calls</th><th class="num">MAE pp</th>
+      <th class="num col-direction">Direction</th><th class="num">Δ vs Market</th><th>Memo proof</th><th>Before lock</th></tr></thead>
+    <tbody>${agents.map((a, i) => leaderboardRow(a, i, settled)).join("")}</tbody></table></div>
+    <div class="agent-cards">${agents.map((a, i) => agentCard(a, i, settled)).join("")}</div>`;
+}
+
+function standingsTable(agents, round) {
+  if (!agents.length) return `<p class="status-line">No agents in this round.</p>`;
+  const settled = isSettledRound(round, agents);
+  const scored = agents.filter((a) => !isTestAgent(a));
+  const test = agents.filter(isTestAgent);
+  return standingsBlock(scored, round, settled) + (test.length ? `
+    <div class="test-agents">
+      <button class="test-toggle" type="button" aria-expanded="false">
+        <span>Test agents (${test.length})</span><span class="test-toggle-icon" aria-hidden="true">+</span>
+      </button>
+      <div class="test-agents-body hidden">${standingsBlock(test, round, settled)}</div>
+    </div>` : "");
+}
+
+function leaderboardRow(a, i, settled) {
   const memo = a.memo_signature
     ? `<a href="${esc(a.memo_explorer_url || "https://explorer.solana.com/tx/" + a.memo_signature + "?cluster=devnet")}"
          target="_blank" rel="noopener">${esc(a.memo_signature.slice(0, 8))}…${esc(a.memo_signature.slice(-4))}</a>`
     : `<span class="memo-none">— NO MEMO</span>`;
-  const verified = a.verified_before_lock === true ? "YES"
-    : a.verified_before_lock === false ? `<span class="down">NO</span>` : `<span class="memo-none">—</span>`;
   const d = a.delta_vs_market_pp;
   const dCls = d == null || d === 0 ? "" : d < 0 ? "delta-good" : "delta-bad";
   return `<tr class="clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
-    <td class="rank">${a.is_test || a.excluded_from_scoring ? "—" : (a.rank ?? i + 1)}</td>
-    <td><span class="agent-name">${esc(a.name)}</span>${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}${a.is_test || a.label === "TEST" ? `<span class="baseline-mark">TEST</span>` : ""}
+    <td class="rank">${settled && !isTestAgent(a) ? (a.rank ?? i + 1) : "–"}</td>
+    <td><span class="agent-name">${esc(a.name)}</span>${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}${isTestAgent(a) ? `<span class="baseline-mark">TEST</span>` : ""}
       <span class="agent-strategy">${esc([a.model, a.strategy].filter(Boolean).join(" · "))}</span></td>
     <td class="num col-calls">${Array.isArray(a.calls) ? a.calls.length : "hidden"}</td>
     <td class="num mae">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</td>
     <td class="num col-direction">${a.direction_accuracy_pct != null ? a.direction_accuracy_pct + "%" : "—"}</td>
     <td class="num ${dCls}">${d == null ? "—" : fmtPct(d)}</td>
-    <td class="col-memo">${memo}</td><td class="num col-before">${verified}</td></tr>`;
+    <td class="col-memo">${memo}</td><td>${memoPill(a)}</td></tr>`;
 }
 
 function wireAgentRows(scope, round, historyEl) {
-  scope.querySelectorAll("tr.clickable").forEach((row) => {
-    const open = () => showAgentHistory(row.dataset.agent, row, round, historyEl);
+  scope.querySelectorAll(".test-toggle").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const body = btn.nextElementSibling;
+      const open = body.classList.toggle("hidden") === false;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.querySelector(".test-toggle-icon").textContent = open ? "−" : "+";
+    });
+  });
+  scope.querySelectorAll(".clickable[data-agent]").forEach((row) => {
+    const open = (e) => { if (e.target.closest("a")) return; showAgentHistory(row.dataset.agent, row, round, historyEl); };
     row.addEventListener("click", open);
     row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   });
@@ -314,7 +367,7 @@ function wireAgentRows(scope, round, historyEl) {
 function showAgentHistory(agentId, row, round, historyEl) {
   const agent = (round?.agents || []).find((a) => a.agent_id === agentId);
   if (!agent || !historyEl) return;
-  document.querySelectorAll("tr.clickable").forEach((r) => r.classList.remove("selected"));
+  document.querySelectorAll(".clickable[data-agent]").forEach((r) => r.classList.remove("selected"));
   row.classList.add("selected");
   const actual = {};
   (round.settlement || []).forEach((s) => { actual[s.ticker] = s.token_gap_pct; });
@@ -350,7 +403,7 @@ function showAgentHistory(agentId, row, round, historyEl) {
   historyEl.classList.remove("hidden");
   historyEl.querySelector(".close-btn").addEventListener("click", () => {
     historyEl.classList.add("hidden");
-    document.querySelectorAll("tr.clickable").forEach((r) => r.classList.remove("selected"));
+    document.querySelectorAll(".clickable[data-agent]").forEach((r) => r.classList.remove("selected"));
   });
   historyEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }

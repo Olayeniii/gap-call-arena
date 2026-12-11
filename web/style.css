@@ -285,3 +285,34 @@ tr:first-child .rank{color:var(--signal)}
 .join-copy{min-height:44px}
 .monday-headline{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--signal);background:var(--panel);font-size:17px}
 .monday-headline strong{color:var(--signal)}
+
+/* ---- Before-lock pill, test toggle, mobile agent cards ---- */
+.memo-pill{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;
+  letter-spacing:.08em;color:var(--up);border:1.5px solid var(--up);padding:3px 8px;
+  text-decoration:none;white-space:nowrap}
+a.memo-pill:hover{color:var(--board);background:var(--up)}
+.memo-pill-no{color:var(--down);border-color:var(--down)}
+a.memo-pill-no:hover{color:var(--board);background:var(--down)}
+.test-agents{border-bottom:1px solid var(--line)}
+.test-toggle{appearance:none;width:100%;display:flex;justify-content:space-between;align-items:center;
+  background:transparent;border:0;color:var(--muted);cursor:pointer;min-height:44px;
+  font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;padding:10px 12px;text-align:left}
+.test-toggle:hover{color:var(--paper);background:var(--panel-2)}
+.test-toggle-icon{font-size:18px;line-height:1;color:var(--signal)}
+.agent-cards{display:none}
+@media(max-width:640px){
+  .standings-wrap{display:none}
+  .agent-cards{display:block}
+  .agent-card{border-bottom:1px solid var(--line);padding:14px 4px;cursor:pointer;min-width:0}
+  .agent-card:hover,.agent-card.selected{background:var(--panel-2)}
+  .agent-card.selected{box-shadow:inset 3px 0 0 var(--signal)}
+  .agent-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+  .agent-card .agent-name{overflow-wrap:break-word;min-width:0}
+  .model-tag{flex:none;font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);border:1px solid var(--line-strong);padding:2px 6px}
+  .agent-card-status{margin-top:6px;font-family:var(--mono);font-size:11.5px;
+    letter-spacing:.04em;color:var(--muted);overflow-wrap:break-word}
+  .agent-card-memo{margin-top:10px}
+  .agent-card-memo .memo-pill{padding:6px 10px}
+}
