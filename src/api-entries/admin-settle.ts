@@ -22,7 +22,10 @@ import { syncDbDown, syncDbUp } from "../blob-store.js";
 import { loadDb, saveDb } from "../db.js";
 import { queryParam, sendJson, type ApiRequest, type ApiResponse } from "./_shared.js";
 
-export const config = { maxDuration: 60 };
+// Settlement fetches 10 OHLCV windows + 10 Yahoo ranges through
+// rate-limit throttles with 429 backoff; 60 s was not enough (live
+// 504 on 2026-12-12). Fluid compute allows 300 s on Hobby.
+export const config = { maxDuration: 300 };
 
 function header(req: ApiRequest, name: string): string | undefined {
   const v = req.headers?.[name];
