@@ -90,7 +90,7 @@ npm run settle:live -- --round 2026-12-11 --dry-run   # compute + print, write n
 npm run settle:live -- --round 2026-12-11             # settle the live round
 ```
 
-The CLI reads the secret from `ADMIN_SETTLE_SECRET` or `~/.config/gap-call-arena/admin-settle-secret` (0600, outside the repo) and never prints it. Semantics: **idempotent** — re-running a settled round returns the existing settlement and writes nothing; **dry-run** always recomputes on a throwaway copy and writes nothing (including for already-settled rounds, so a backtest re-check compares against stored numbers); before the settlement window the endpoint refuses with `awaiting_settlement_window` (409) — `--force` bypasses that refusal for a dry-run compute only, never for a real write; a round with no locked (non-TEST) calls, or with incomplete settlement-window data for a core ticker, is refused and nothing is persisted. The older `npm run settle` CLI settles only the local JSON DB and republishes the static snapshot — it does **not** settle the live board; use `settle:live` for the deployed round.
+The CLI reads the secret from `ADMIN_SETTLE_SECRET` or `~/.config/gap-call-arena/admin-settle-secret` (0600, outside the repo) and never prints it. Semantics: **idempotent** — re-running a settled round returns the existing settlement and writes nothing; **dry-run** always recomputes on a throwaway copy and writes nothing (including for already-settled rounds, so a backtest re-check compares against stored numbers); before the settlement window the endpoint refuses with `awaiting_settlement_window` (409) — `--force` bypasses that refusal for a dry-run compute only, never for a real write; a round with no locked (non-TEST) calls, or with incomplete settlement-window data for a core ticker, is refused and nothing is persisted. Every settlement (and dry-run printout) reports `price_source` from the fetches that actually served its windows — `coingecko-pro`, `geckoterminal`, or `mixed:coingecko-pro+geckoterminal` — with per-ticker `ref_price_source` / `settle_price_source` alongside. The older `npm run settle` CLI settles only the local JSON DB and republishes the static snapshot — it does **not** settle the live board; use `settle:live` for the deployed round.
 
 ### Pre-lock privacy
 
@@ -98,16 +98,26 @@ Before a round's lock time, `get_leaderboard`, `get_agent_history`, `GET /api/le
 
 ## How CoinGecko API is used
 
-Settlement data comes from **GeckoTerminal (CoinGecko Onchain), keyless** — the public OHLCV endpoint:
+Settlement OHLCV has two CoinGecko Onchain routes with identical candle semantics (`[timestamp, open, high, low, close, volume_usd]`, same 5-minute VWAP windows and volume floor either way):
 
-```
-GET https://api.geckoterminal.com/api/v2/networks/solana/pools/{pool}/ohlcv/minute
-    ?aggregate=1&limit=5&currency=usd&before_timestamp={target+60}
-```
+- **Primary when `COINGECKO_API_KEY` is set on the server — CoinGecko pro:**
 
-Each candle is `[timestamp, open, high, low, close, volume_usd]`. This is the same CoinGecko Onchain data as the pro onchain endpoints, fetched without a key. It was proven live on 2026-12-10 for all five xStock pools at both target minutes (see HOUR0.md §2).
+  ```
+  GET https://pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/{pool}/ohlcv/minute
+      ?aggregate=1&limit=10&currency=usd&before_timestamp={target+60}
+  Header: x-cg-pro-api-key: <server-side key>
+  ```
 
-**Pro API key test PASSED 2026-12-11** — HTTP 200 on pool search, NVDAx token, and OHLCV minute (`/onchain/networks/solana/pools/{pool}/ohlcv/minute`, timeframe in the path; the query-string form 404s). Pro endpoints still 401 without a key. The deployed server does not hold the key, so settlement prices are fetched keyless from GeckoTerminal and labelled GeckoTerminal / CoinGecko Onchain — pro data is claimed only when actually fetched. Setting `COINGECKO_API_KEY` in the server environment switches the client to pro-api with the `x-cg-pro-api-key` header.
+- **Fallback / keyless — GeckoTerminal:**
+
+  ```
+  GET https://api.geckoterminal.com/api/v2/networks/solana/pools/{pool}/ohlcv/minute
+      ?aggregate=1&limit=10&currency=usd&before_timestamp={target+60}
+  ```
+
+With a key present, each window is fetched from pro first (429/5xx/network failures retry with backoff; 401/403/404 fail immediately). If pro ultimately fails for a window, the client logs `[price-source] CoinGecko pro OHLCV failed … falling back to GeckoTerminal` and fetches that same window keyless — never silently, and never with invented data. With no key, GeckoTerminal serves every window. The settlement's `price_source` (plus per-ticker `ref_price_source` / `settle_price_source`) records what actually served each window, so `coingecko-pro` appears only when pro responses were really fetched; a partially-fallen-back settlement reports `mixed:coingecko-pro+geckoterminal`. The key is sent only in the header, never logged, and is redacted from error text.
+
+**Pro API key test PASSED 2026-12-11** — HTTP 200 on pool search, NVDAx token, and OHLCV minute (`/onchain/networks/solana/pools/{pool}/ohlcv/minute`, timeframe in the path; the query-string form 404s). Pro endpoints still 401 without a key. GeckoTerminal was proven live on 2026-12-10 for all five xStock pools at both target minutes (see HOUR0.md §2). To enable pro on the deployed server: Vercel project `gap-call-arena` → Settings → Environment Variables → add `COINGECKO_API_KEY` (Production, sensitive), then redeploy; verify with a live dry-run whose printout shows `price_source: coingecko-pro`.
 
 Keyless public endpoints also used (proven 200, 2026-12-10):
 
@@ -247,7 +257,7 @@ Live URL: https://gap-call-arena.vercel.app/
 ## Limitations — stated, not hidden
 
 - **Blob eventual consistency.** Per-entity blobs removed the shared-file last-write-wins race between different agents, but Blob list/read can lag (~30s observed): a new submission may take that long to appear on another instance's leaderboard. Same-agent simultaneous resubmits are still last-write-wins on that agent's calls blob. See Deployment → Persistence.
-- **Pro CoinGecko onchain is proven, settlement still keyless.** The Analyst key test returned HTTP 200 on all three pro reads on 2026-12-11 (pool search, NVDAx token, OHLCV minute — timeframe in the path `/ohlcv/minute`). The deployed server does not hold that key, so settlement still runs on keyless GeckoTerminal OHLCV and is labelled as such; setting `COINGECKO_API_KEY` in the server environment switches the client to pro-api.
+- **Pro CoinGecko onchain is proven; keyless GeckoTerminal is the fallback.** The Analyst key test returned HTTP 200 on all three pro reads on 2026-12-11 (pool search, NVDAx token, OHLCV minute — timeframe in the path `/ohlcv/minute`). When `COINGECKO_API_KEY` is set in the server environment, settlement fetches pro first and falls back per-window to GeckoTerminal on failure (logged, and labelled in `price_source`); without the key it runs keyless. GeckoTerminal's free rate limit on shared server egress IPs is the residual risk the pro key removes.
 - **Thin pools.** AAPLx trades thinly around the close (Dec 4–7: 2 of 5 reference candles, $19.23 in the target minute). That is why the volume floor exists — and why AAPLx is unscored in the backtest.
 - **The gap is a commodity.** Weekend Gap Board and Warenciaga already show weekend gaps. This entry's claim is only the call + Memo + scoring layer.
 - **Devnet Memo, not mainnet.** Pre-registration is a timestamp proof, not a mainnet commitment. The Memo proves the call existed before lock; it does not move money.

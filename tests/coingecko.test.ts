@@ -33,10 +33,14 @@ function mockResponse(list: typeof MOCK_LIST) {
 }
 
 describe("getOhlcvMinute / fetchWindow", () => {
+  const savedKey = process.env.COINGECKO_API_KEY;
   beforeEach(() => {
+    delete process.env.COINGECKO_API_KEY;
     vi.stubGlobal("fetch", vi.fn(async () => mockResponse(MOCK_LIST)));
   });
   afterEach(() => {
+    if (savedKey === undefined) delete process.env.COINGECKO_API_KEY;
+    else process.env.COINGECKO_API_KEY = savedKey;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -67,4 +71,88 @@ describe("getOhlcvMinute / fetchWindow", () => {
     expect(candles).toHaveLength(7);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   }, 40_000);
+
+  it("uses CoinGecko pro primary when COINGECKO_API_KEY is set", async () => {
+    const dummyKey = "test-pro-key-not-a-real-secret";
+    process.env.COINGECKO_API_KEY = dummyKey;
+    const result = await getOhlcvMinute(NVDAX_POOL, 1796418060, 10);
+    expect(result.source).toBe("coingecko-pro");
+    expect(result.fallback_from).toBeUndefined();
+    expect(result.candles).toHaveLength(7);
+    expect(JSON.stringify(result)).not.toContain(dummyKey);
+
+    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [
+      string,
+      { headers: Record<string, string> },
+    ];
+    expect(url).toBe(
+      `https://pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/${NVDAX_POOL}` +
+        `/ohlcv/minute?aggregate=1&limit=10&currency=usd&before_timestamp=1796418060`,
+    );
+    expect(init.headers["x-cg-pro-api-key"]).toBe(dummyKey);
+    expect(url).not.toContain(dummyKey);
+  });
+
+  it("retries a pro 429, then reports coingecko-pro only after a pro success", async () => {
+    const dummyKey = "test-pro-key-not-a-real-secret";
+    process.env.COINGECKO_API_KEY = dummyKey;
+    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+    fetchMock.mockImplementationOnce(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({}),
+      text: async () => "rate limited",
+    }));
+    fetchMock.mockImplementationOnce(async () => mockResponse(MOCK_LIST));
+    const result = await getOhlcvMinute(NVDAX_POOL, 1796418060, 10);
+    expect(result.source).toBe("coingecko-pro");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const call of fetchMock.mock.calls) {
+      expect(call[0]).toContain("pro-api.coingecko.com");
+      expect(call[1].headers["x-cg-pro-api-key"]).toBe(dummyKey);
+    }
+  }, 40_000);
+
+  it("falls back loudly to GeckoTerminal after a final pro failure, without logging the key", async () => {
+    const dummyKey = "test-pro-key-not-a-real-secret";
+    process.env.COINGECKO_API_KEY = dummyKey;
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("pro-api.coingecko.com")) {
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({}),
+          text: async () => "invalid key",
+        };
+      }
+      return mockResponse(MOCK_LIST);
+    });
+
+    const result = await getOhlcvMinute(NVDAX_POOL, 1796418060, 10);
+    expect(result.source).toBe("geckoterminal");
+    expect(result.fallback_from).toBe("coingecko-pro");
+    expect(result.candles).toHaveLength(7);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toContain("pro-api.coingecko.com");
+    expect(fetchMock.mock.calls[1][0]).toContain("api.geckoterminal.com");
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("falling back to GeckoTerminal"),
+    );
+    const logged = errorSpy.mock.calls.flat().join(" ");
+    expect(logged).not.toContain(dummyKey);
+    expect(JSON.stringify(result)).not.toContain(dummyKey);
+  });
+
+  it("treats a whitespace-only key as absent and uses GeckoTerminal", async () => {
+    process.env.COINGECKO_API_KEY = "   ";
+    const result = await getOhlcvMinute(NVDAX_POOL, 1796418060, 10);
+    expect(result.source).toBe("geckoterminal");
+    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+    expect(fetchMock.mock.calls[0][0]).toContain("api.geckoterminal.com");
+    expect(fetchMock.mock.calls[0][1].headers["x-cg-pro-api-key"]).toBeUndefined();
+  });
 });

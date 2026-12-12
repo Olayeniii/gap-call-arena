@@ -78,6 +78,10 @@ export interface SettlementTicker {
   /** Core, or floor-passing — eligible before the common-set intersection. */
   floor_eligible?: boolean;
   token_gap_pct: number | null;
+  /** Source(s) that actually served this ticker's two VWAP windows. */
+  price_source?: string;
+  ref_price_source?: string;
+  settle_price_source?: string;
   underlying_gap_pct: number | null;
   underlying_source: string | null;
   divergence_pp: number | null;

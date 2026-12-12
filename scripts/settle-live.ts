@@ -81,6 +81,7 @@ interface SettleResponse {
   blobs_written?: string[];
   settlement?: {
     label: string;
+    price_source?: string;
     scored_tickers?: string[];
     settlement: Array<{
       ticker: string;
@@ -149,6 +150,7 @@ async function main(): Promise<void> {
           ? `\nAlready settled (${settlement.label}) — existing settlement returned, nothing rewritten.`
           : `\nSettlement stored live (${settlement.label}). Blobs written: ${(data.blobs_written ?? []).join(", ") || "none"}`,
     );
+    console.error(`price_source: ${settlement.price_source ?? "unknown"}`);
     console.error(`scored_tickers: ${(settlement.scored_tickers ?? []).join(", ")}`);
     for (const row of settlement.settlement) {
       const flag = row.diverged === true ? "DIVERGED" : row.diverged === false ? "in line" : "—";

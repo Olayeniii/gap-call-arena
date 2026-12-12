@@ -3,10 +3,12 @@
  *
  * settleRound(round, db):
  *  1. For each ticker, fetch the reference window (Fri 20:56–21:00 UTC)
- *     and settlement window (Mon 14:26–14:30 UTC) 1-minute candles from
- *     GeckoTerminal (or pro onchain when COINGECKO_API_KEY is set —
- *     never claimed unless actually used; the price_source is recorded
- *     on the settlement).
+ *     and settlement window (Mon 14:26–14:30 UTC) 1-minute candles.
+ *     CoinGecko pro onchain is primary when COINGECKO_API_KEY is set;
+ *     a failed pro window falls back to GeckoTerminal (logged). The
+ *     settlement records the actual source per ticker/window and an
+ *     overall price_source summary — pro is never claimed from the
+ *     mere presence of a key.
  *  2. Compute the 5-minute VWAPs, apply the volume floor, compute the
  *     token gap. Core tickers are always scored; MSFTx/AAPLx only if
  *     they pass the floor in BOTH windows.
@@ -39,7 +41,12 @@ import {
   TICKERS,
   type RoundDef,
 } from "./config.js";
-import { getOhlcvMinute, priceSourceInUse, type OhlcvResult } from "./coingecko.js";
+import {
+  getOhlcvMinute,
+  summarizePriceSources,
+  type OhlcvResult,
+  type PriceSource,
+} from "./coingecko.js";
 import {
   getUnderlyingGap,
   UNDERLYING_SOURCE,
@@ -74,12 +81,16 @@ export interface RoundPrices {
   floorReasons: string[];
   scored: boolean;
   tokenGapPct: number | null;
+  /** Summary of the sources that actually served both windows. */
   source: string;
+  refSource: PriceSource;
+  settleSource: PriceSource;
+  sources: PriceSource[];
 }
 
 export interface WindowFetch {
   candles: Candle[];
-  source: string;
+  source: PriceSource;
 }
 
 /** Fetch one 5-minute window, filtered to the exact window timestamps. */
@@ -110,6 +121,7 @@ export async function computeRoundPrices(
     const floor = passesVolumeFloor(ref, settle);
     const tokenGapPct =
       ref.vwap !== null && settle.vwap !== null ? gapPct(ref.vwap, settle.vwap) : null;
+    const sources = [refFetch.source, settleFetch.source];
     out.push({
       ticker: t.ticker,
       ref,
@@ -121,7 +133,10 @@ export async function computeRoundPrices(
       // result is still reported for core tickers.
       scored: t.core || floor.pass,
       tokenGapPct,
-      source: refFetch.source,
+      source: summarizePriceSources(sources),
+      refSource: refFetch.source,
+      settleSource: settleFetch.source,
+      sources,
     });
   }
   return out;
@@ -146,13 +161,24 @@ export async function computeLockVwaps(
   round: RoundDef,
   fetcher: (pool: string, before: number, limit: number) => Promise<OhlcvResult> = getOhlcvMinute,
 ): Promise<Map<string, number | null>> {
-  const out = new Map<string, number | null>();
+  const { vwaps } = await computeLockVwapsWithSources(round, fetcher);
+  return vwaps;
+}
+
+/** Lock VWAPs plus the actual source of every lock-window fetch. */
+export async function computeLockVwapsWithSources(
+  round: RoundDef,
+  fetcher: (pool: string, before: number, limit: number) => Promise<OhlcvResult> = getOhlcvMinute,
+): Promise<{ vwaps: Map<string, number | null>; sources: PriceSource[] }> {
+  const vwaps = new Map<string, number | null>();
+  const sources: PriceSource[] = [];
   for (const t of TICKERS) {
-    const { candles } = await fetchWindow(t.pool, round.lockEpoch, fetcher);
+    const { candles, source } = await fetchWindow(t.pool, round.lockEpoch, fetcher);
+    sources.push(source);
     const v = computeVwap(candles, windowTimestamps(round.lockEpoch));
-    out.set(t.ticker, v.vwap);
+    vwaps.set(t.ticker, v.vwap);
   }
-  return out;
+  return { vwaps, sources };
 }
 
 export interface SettleOptions {
@@ -255,6 +281,9 @@ export async function settleRound(
       scored: scoredTickers.includes(price.ticker),
       floor_eligible: floorEligible.has(price.ticker),
       token_gap_pct: price.tokenGapPct,
+      price_source: price.source,
+      ref_price_source: price.refSource,
+      settle_price_source: price.settleSource,
       underlying_gap_pct: underlyingGapPct,
       underlying_source: underlyingGapPct === null ? null : UNDERLYING_SOURCE,
       divergence_pp: div.divergencePp,
@@ -278,9 +307,10 @@ export async function settleRound(
   // round's case), skipping those 5 fetches cuts settlement from 15
   // OHLCV calls to 10 — GeckoTerminal's free rate limit is the
   // binding constraint on settlement day.
-  const lockVwaps = baselineSub
-    ? new Map<string, number | null>()
-    : await computeLockVwaps(round, ohlcvFetcher);
+  const lockResult = baselineSub
+    ? { vwaps: new Map<string, number | null>(), sources: [] as PriceSource[] }
+    : await computeLockVwapsWithSources(round, ohlcvFetcher);
+  const lockVwaps = lockResult.vwaps;
 
   const marketCalls: Array<{ ticker: string; predicted_pct: number }> = [];
   if (!baselineSub) {
@@ -410,7 +440,14 @@ export async function settleRound(
     settle_time_utc: iso(round.settleEpoch),
     settlement: settlementTickers,
     agents: orderedAgents,
-    price_source: priceSourceInUse(),
+    // Actual sources only: every ref/settle window fetch, plus lock
+    // fetches when the synthetic baseline needed them. A configured
+    // pro key never upgrades this label by itself — a fallback window
+    // makes the summary geckoterminal or mixed.
+    price_source: summarizePriceSources([
+      ...prices.flatMap((p) => p.sources),
+      ...lockResult.sources,
+    ]),
     lock_vwap_note: baselineSub
       ? "Market baseline = the flagged Market agent's submitted call (re-seeded near lock from the current-implied gap); delta_vs_market_pp is each agent's MAE minus Market's MAE on scored_tickers."
       : "Market baseline = synthetic row from the 5-minute VWAP ending at the lock minute (Mon 01:00 UTC) implied gap per ticker (no baseline agent submitted).",

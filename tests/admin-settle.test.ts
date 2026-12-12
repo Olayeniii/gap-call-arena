@@ -63,7 +63,13 @@ function fixtureDb(): Db {
 }
 
 /** Fake OHLCV: ref 100 for all; settle gaps NVDA -10, TSLA +10, SPY 0, MSFT +5, AAPL +20 (thin). */
-function fakeFetcher(opts: { missingSettleFor?: string } = {}) {
+function fakeFetcher(
+  opts: {
+    missingSettleFor?: string;
+    source?: "geckoterminal" | "coingecko-pro";
+    mixedSources?: boolean;
+  } = {},
+) {
   const settlePrice: Record<string, number> = {
     NVDAx: 90, TSLAx: 110, SPYx: 100, MSFTx: 105, AAPLx: 120,
   };
@@ -72,8 +78,13 @@ function fakeFetcher(opts: { missingSettleFor?: string } = {}) {
     const ticker = poolToTicker.get(pool) as string;
     const end = before - 60;
     const isSettle = end === LIVE_ROUND.settleEpoch;
+    const source = opts.mixedSources
+      ? isSettle
+        ? ("geckoterminal" as const)
+        : ("coingecko-pro" as const)
+      : (opts.source ?? ("geckoterminal" as const));
     if (isSettle && opts.missingSettleFor === ticker) {
-      return { candles: [] as Candle[], source: "geckoterminal" as const };
+      return { candles: [] as Candle[], source };
     }
     const price = isSettle ? settlePrice[ticker] : 100;
     const thin = ticker === "AAPLx" && isSettle;
@@ -86,7 +97,7 @@ function fakeFetcher(opts: { missingSettleFor?: string } = {}) {
         volumeUsd: thin ? 100 : 1000,
       });
     }
-    return { candles, source: "geckoterminal" as const };
+    return { candles, source };
   };
 }
 
@@ -180,6 +191,67 @@ describe("runAdminSettle settlement + idempotency", () => {
     const proof = s.agents.find((a) => a.name === "Proof Agent");
     expect(proof?.excluded_from_scoring).toBe(true);
     expect(proof?.mae_pp).toBeNull();
+  });
+
+  it("records coingecko-pro only when pro fetches actually served the windows", async () => {
+    const r = await runAdminSettle(fixtureDb(), {
+      roundId: LIVE_ROUND.roundId,
+      dryRun: true,
+      nowEpoch: AFTER_SETTLE,
+      settleOptions: {
+        ohlcvFetcher: fakeFetcher({ source: "coingecko-pro" }),
+        skipUnderlying: true,
+      },
+    });
+    expect(r.ok).toBe(true);
+    expect(r.settlement?.price_source).toBe("coingecko-pro");
+    expect(r.settlement?.settlement.every((row) => row.price_source === "coingecko-pro")).toBe(true);
+    expect(
+      r.settlement?.settlement.every(
+        (row) => row.ref_price_source === "coingecko-pro" && row.settle_price_source === "coingecko-pro",
+      ),
+    ).toBe(true);
+  });
+
+  it("records a mixed source when only some windows were served by pro", async () => {
+    const r = await runAdminSettle(fixtureDb(), {
+      roundId: LIVE_ROUND.roundId,
+      dryRun: true,
+      nowEpoch: AFTER_SETTLE,
+      settleOptions: {
+        ohlcvFetcher: fakeFetcher({ mixedSources: true }),
+        skipUnderlying: true,
+      },
+    });
+    expect(r.ok).toBe(true);
+    expect(r.settlement?.price_source).toBe("mixed:coingecko-pro+geckoterminal");
+    expect(
+      r.settlement?.settlement.every(
+        (row) =>
+          row.price_source === "mixed:coingecko-pro+geckoterminal" &&
+          row.ref_price_source === "coingecko-pro" &&
+          row.settle_price_source === "geckoterminal",
+      ),
+    ).toBe(true);
+  });
+
+  it("does not claim pro from a configured key when fetches fell back", async () => {
+    const saved = process.env.COINGECKO_API_KEY;
+    process.env.COINGECKO_API_KEY = "test-pro-key-not-a-real-secret";
+    try {
+      const r = await runAdminSettle(fixtureDb(), {
+        roundId: LIVE_ROUND.roundId,
+        dryRun: true,
+        nowEpoch: AFTER_SETTLE,
+        settleOptions: settleOpts, // fake fetcher reports GeckoTerminal
+      });
+      expect(r.ok).toBe(true);
+      expect(r.settlement?.price_source).toBe("geckoterminal");
+      expect(JSON.stringify(r.settlement)).not.toContain("test-pro-key-not-a-real-secret");
+    } finally {
+      if (saved === undefined) delete process.env.COINGECKO_API_KEY;
+      else process.env.COINGECKO_API_KEY = saved;
+    }
   });
 
   it("re-running a settled round returns the existing settlement, writes nothing", async () => {
