@@ -1,4 +1,4 @@
-// Gap Call Arena — Gap / Offset Night (see DESIGN-SYSTEM.md).
+// Gap Call Arena — Floodlit Scoreboard (see DESIGN-SYSTEM.md).
 // Data contract: the live round is fetched from /api/leaderboard?scope=live
 // (same origin) so new submissions show without a redeploy;
 // web/data/leaderboard.json (sample:false) is the fallback and carries
@@ -30,9 +30,9 @@ function tickClock() {
     sub.textContent = "Fri 11 Dec 21:00 UTC · 22:00 WAT · 16:00 ET";
     markTimeline("tl-ref");
   } else if (now < LOCK_UTC) {
-    label.textContent = "Locks in"; target = LOCK_UTC;
+    label.textContent = "Lock in"; target = LOCK_UTC;
     status.textContent = "Board open"; dot.classList.remove("idle");
-    sub.textContent = "Sun 13 Dec 20:00 ET · Mon 14 Dec 01:00 UTC · 02:00 WAT";
+    sub.textContent = "Mon 14 Dec 01:00 UTC · 02:00 WAT · Sun 13 Dec 20:00 ET";
     markTimeline("tl-lock", ["tl-ref"]);
   } else if (now < SETTLE_UTC) {
     label.textContent = "Settle in"; target = SETTLE_UTC;
@@ -119,7 +119,7 @@ async function loadData() {
   }
   const bt = backtestRounds();
   backtestRoundId = bt.length ? bt[0].round_id : null;
-  renderLive(); renderBacktest();
+  renderTape(); renderLive(); renderBacktest();
   $("#feed-meta").textContent = DATA.sample
     ? "SAMPLE DATA"
     : liveFromApi
@@ -127,7 +127,7 @@ async function loadData() {
       : "FEED " + String(DATA.generated_at || "").slice(0, 16).replace("T", " ") + " UTC";
   const m = location.hash.match(/agent=([a-z0-9-]+)/i);
   if (m && bt.length) {
-    const row = document.querySelector(`#panel-backtest .clickable[data-agent="${m[1]}"]`);
+    const row = document.querySelector(`#panel-backtest tr.clickable[data-agent="${m[1]}"]`);
     if (row) showAgentHistory(m[1], row, currentBacktest(), $("#agent-history"));
   }
 }
@@ -141,6 +141,16 @@ const sortedAgents = (round) =>
       Number(Boolean(b.is_test || b.excluded_from_scoring)) ||
     (a.mae_pp ?? 1e9) - (b.mae_pp ?? 1e9));
 
+// ---- Tape: last settled gaps ----
+function renderTape() {
+  const round = backtestRounds()[0];
+  if (!round?.settlement?.length) return;
+  $("#tape-tag").textContent = `LAST SETTLED ${round.round_id} · BACKTEST`;
+  $("#tape-track").innerHTML = round.settlement.map((s) =>
+    `<span class="tape-item"><b>${esc(s.ticker)}</b> ` +
+    `<span class="${signCls(s.token_gap_pct)}">${fmtPct(s.token_gap_pct)}</span>` +
+    `${s.ticker === "AAPLx" && !s.scored ? " · UNSCORED" : ""}</span>`).join("");
+}
 
 
 // Monday headline: settled rounds only, computed from real scores. Never pre-settlement.
@@ -179,7 +189,7 @@ function renderLive() {
       </div>
       <div class="empty-board" aria-label="No submissions yet">
         ${[1, 2, 3, 4].map(() => `
-          <div class="empty-row"><span class="agent-rank">–</span>
+          <div class="empty-row"><span class="rank">–</span>
           <span class="slot">— slot open —</span><span class="slot-dash">MAE — · MEMO —</span></div>`).join("")}
       </div>
       <div class="board-cta">
@@ -231,7 +241,7 @@ function renderBacktest() {
       <span class="right">TOKEN PRICE GOVERNS · 5-MIN VWAP</span></div>
     <div class="table-wrap"><table class="settlement-table">
       <thead><tr><th>Ticker</th><th class="num col-ref">Ref VWAP</th><th class="num col-settle">Settle VWAP</th>
-        <th class="num">Token gap</th><th class="num">Stock gap</th><th class="num col-divergence">Divergence</th>
+        <th class="num">Token gap</th><th class="num">Underlying</th><th class="num col-divergence">Divergence</th>
         <th>Flag</th><th class="col-floor">Volume floor</th></tr></thead>
       <tbody>${(round.settlement || []).map(settlementRow).join("")}</tbody>
     </table></div>
@@ -297,33 +307,32 @@ function memoPill(a) {
   return `<span class="memo-none">—</span>`;
 }
 
-function explorerUrl(a) {
-  return a.memo_explorer_url ||
-    (a.memo_signature ? "https://explorer.solana.com/tx/" + a.memo_signature + "?cluster=devnet" : null);
-}
-
 function agentCard(a, i, settled) {
-  const rank = settled && !isTestAgent(a) ? (a.rank ?? i + 1) : "–";
-  const stats = settled ? `<div class="agent-stats">
-      <span class="agent-stat"><span class="k">MAE ↓</span><span class="v">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</span></span>
-      <span class="agent-stat"><span class="k">DIR ACC ↑</span><span class="v">${a.direction_accuracy_pct != null ? a.direction_accuracy_pct + "%" : "—"}</span></span>
-      <span class="agent-stat"><span class="k">Δ VS MKT</span><span class="v ${a.delta_vs_market_pp == null || a.delta_vs_market_pp === 0 ? "" : a.delta_vs_market_pp < 0 ? "delta-good" : "delta-bad"}">${a.delta_vs_market_pp == null ? "—" : fmtPct(a.delta_vs_market_pp)}</span></span>
-    </div>` : "";
-  const url = explorerUrl(a);
+  const status = [
+    settled ? `RANK ${a.rank ?? i + 1}` : "RANK –",
+    a.is_market_baseline ? "BASELINE" : null,
+    isTestAgent(a) ? "TEST · NOT SCORED" : null,
+    a.mae_pp != null ? `MAE ${Number(a.mae_pp).toFixed(2)} pp` : null,
+    a.delta_vs_market_pp != null ? `Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)}` : null,
+  ].filter(Boolean).join(" · ");
   return `<article class="agent-card clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
-    <span class="agent-rank">${rank}</span>
-    <div class="agent-main">
-      <span class="agent-name">${esc(a.name)}</span>${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}${isTestAgent(a) ? `<span class="baseline-mark">TEST</span>` : ""}
-      <span class="agent-label">${esc(shortLabel(a))}</span>
-    </div>
-    ${stats}
-    <div class="agent-proof">${memoPill(a)}${url ? `<a class="explorer-link" href="${esc(url)}" target="_blank" rel="noopener">Solana Explorer ↗</a>` : ""}${a.memo_signature ? `<span class="memo-sig">${esc(a.memo_signature.slice(0, 8))}…${esc(a.memo_signature.slice(-4))}</span>` : ""}</div>
+    <div class="agent-card-top"><span class="agent-name">${esc(a.name)}</span>
+      ${a.model ? `<span class="model-tag">${esc(a.model)}</span>` : ""}</div>
+    <div class="agent-card-status">${esc(status)}</div>
+    <div class="agent-card-memo">${memoPill(a)}</div>
   </article>`;
 }
 
 function standingsBlock(agents, round, settled) {
   if (!agents.length) return "";
-  return `<div class="agent-cards">${agents.map((a, i) => agentCard(a, i, settled)).join("")}</div>`;
+  const head = settled
+    ? `<tr><th>#</th><th>Agent</th><th class="num col-calls">Calls</th><th class="num">MAE pp</th>
+      <th class="num col-direction">Direction</th><th class="num">Δ vs Market</th><th>Memo proof</th><th>Before lock</th></tr>`
+    : `<tr><th>#</th><th>Agent</th><th>Memo proof</th><th class="col-pill">Before lock</th></tr>`;
+  return `<div class="table-wrap standings-wrap"><table class="standings-table${settled ? "" : " standings-pre"}">
+    <thead>${head}</thead>
+    <tbody>${agents.map((a, i) => leaderboardRow(a, i, settled)).join("")}</tbody></table></div>
+    <div class="agent-cards">${agents.map((a, i) => agentCard(a, i, settled)).join("")}</div>`;
 }
 
 function standingsTable(agents, round) {
@@ -338,6 +347,28 @@ function standingsTable(agents, round) {
       </button>
       <div class="test-agents-body hidden">${standingsBlock(test, round, settled)}</div>
     </div>` : "");
+}
+
+function leaderboardRow(a, i, settled) {
+  const memo = a.memo_signature
+    ? `<a href="${esc(a.memo_explorer_url || "https://explorer.solana.com/tx/" + a.memo_signature + "?cluster=devnet")}"
+         target="_blank" rel="noopener">${esc(a.memo_signature.slice(0, 8))}…${esc(a.memo_signature.slice(-4))}</a>`
+    : `<span class="memo-none">— NO MEMO</span>`;
+  const d = a.delta_vs_market_pp;
+  const dCls = d == null || d === 0 ? "" : d < 0 ? "delta-good" : "delta-bad";
+  const agentCell = `<td><span class="agent-name">${esc(a.name)}</span>${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}${isTestAgent(a) ? `<span class="baseline-mark">TEST</span>` : ""}
+      <span class="agent-strategy">${esc(shortLabel(a))}</span></td>`;
+  if (!settled) return `<tr class="clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
+    <td class="rank">–</td>${agentCell}
+    <td class="col-memo">${memo}</td><td class="col-pill">${memoPill(a)}</td></tr>`;
+  return `<tr class="clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
+    <td class="rank">${!isTestAgent(a) ? (a.rank ?? i + 1) : "–"}</td>
+    ${agentCell}
+    <td class="num col-calls">${Array.isArray(a.calls) ? a.calls.length : "hidden"}</td>
+    <td class="num mae">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</td>
+    <td class="num col-direction">${a.direction_accuracy_pct != null ? a.direction_accuracy_pct + "%" : "—"}</td>
+    <td class="num ${dCls}">${d == null ? "—" : fmtPct(d)}</td>
+    <td class="col-memo">${memo}</td><td>${memoPill(a)}</td></tr>`;
 }
 
 function wireAgentRows(scope, round, historyEl) {
