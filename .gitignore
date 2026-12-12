@@ -36,3 +36,7 @@ Thumbs.db
 
 # Vercel bundle output
 .api-bundle/
+
+# VPS storage service (token + live entity data never in git)
+storage-service/.env
+storage-service/data/

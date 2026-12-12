@@ -1,0 +1,21 @@
+services:
+  gap-storage:
+    build: .
+    container_name: gap-storage
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    expose:
+      - "8080"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: gap-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://gap-storage:8080
+    depends_on:
+      - gap-storage
