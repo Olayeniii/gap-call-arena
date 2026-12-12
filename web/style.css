@@ -106,7 +106,7 @@ h1{margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;
 .switch-btn.active{background:var(--paper);color:var(--board)}
 .switch-btn:not(.active):hover{color:var(--paper);background:var(--panel-2)}
 .tag{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.12em;
-  border:1.5px solid currentColor;padding:2px 6px}
+  border:1.5px solid currentColor;border-radius:999px;padding:2px 8px}
 .switch-meta{display:none}
 @media(min-width:1100px){.switch-meta{display:flex;align-items:center;padding:0 16px;
   font-family:var(--mono);font-size:11.5px;color:var(--faint);letter-spacing:.06em;white-space:nowrap}}
@@ -134,9 +134,9 @@ tbody tr.selected{background:var(--panel-2);box-shadow:inset 3px 0 0 var(--signa
 .rank{font-family:var(--display);font-size:26px;line-height:1;color:var(--muted);width:44px}
 tr:first-child .rank{color:var(--signal)}
 .agent-name{font-weight:700;font-size:15.5px}
-.agent-strategy{display:block;font-size:12.5px;color:var(--muted);font-weight:400;max-width:34ch}
+.agent-strategy{display:block;font-size:12.5px;color:var(--muted);font-weight:400;max-width:44ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .baseline-mark{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--signal);
-  border:1.5px solid var(--signal);padding:1px 5px;margin-left:8px;vertical-align:2px}
+  border:1.5px solid var(--signal);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
 .ticker{font-family:var(--mono);font-weight:600}
 .up{color:var(--up)}.down{color:var(--down)}
 .mae{font-size:16px;font-weight:600}
@@ -148,7 +148,7 @@ tr:first-child .rank{color:var(--signal)}
 .floor-pass{color:var(--muted);font-family:var(--mono);font-size:12px}
 .floor-fail{color:var(--down);font-family:var(--mono);font-size:12px}
 .not-scored{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--down);
-  border:1.5px solid var(--down);padding:1px 5px;margin-left:7px}
+  border:1.5px solid var(--down);border-radius:999px;padding:2px 8px;margin-left:7px}
 .foot-note{font-size:13px;color:var(--muted);padding:12px 0 0;max-width:78ch}
 .foot-note strong{color:var(--paper)}
 
@@ -287,9 +287,14 @@ tr:first-child .rank{color:var(--signal)}
 .monday-headline strong{color:var(--signal)}
 
 /* ---- Before-lock pill, test toggle, mobile agent cards ---- */
-.memo-pill{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;
-  letter-spacing:.08em;color:var(--up);border:1.5px solid var(--up);padding:3px 8px;
-  text-decoration:none;white-space:nowrap}
+/* Pills are the one named exception to sharp corners: fully round, always. */
+.memo-pill{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;font-weight:600;
+  letter-spacing:.08em;line-height:1;color:var(--up);border:1.5px solid var(--up);border-radius:999px;
+  padding:7px 13px;text-decoration:none;white-space:nowrap}
+.standings-pre td{padding-top:16px;padding-bottom:16px}
+.standings-pre .col-memo{font-family:var(--mono);font-size:13px;white-space:nowrap;width:170px}
+.standings-pre .col-pill{text-align:right;width:170px}
+th.col-pill{text-align:right}
 a.memo-pill:hover{color:var(--board);background:var(--up)}
 .memo-pill-no{color:var(--down);border-color:var(--down)}
 a.memo-pill-no:hover{color:var(--board);background:var(--down)}
@@ -304,15 +309,15 @@ a.memo-pill-no:hover{color:var(--board);background:var(--down)}
 @media(max-width:640px){
   .standings-wrap{display:none}
   .agent-cards{display:block}
-  .agent-card{border-bottom:1px solid var(--line);padding:14px 4px;cursor:pointer;min-width:0}
+  .agent-card{border-bottom:1px solid var(--line);padding:20px 4px;cursor:pointer;min-width:0}
   .agent-card:hover,.agent-card.selected{background:var(--panel-2)}
   .agent-card.selected{box-shadow:inset 3px 0 0 var(--signal)}
   .agent-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
   .agent-card .agent-name{overflow-wrap:break-word;min-width:0}
   .model-tag{flex:none;font-family:var(--mono);font-size:10px;letter-spacing:.08em;
-    text-transform:uppercase;color:var(--muted);border:1px solid var(--line-strong);padding:2px 6px}
-  .agent-card-status{margin-top:6px;font-family:var(--mono);font-size:11.5px;
+    text-transform:uppercase;color:var(--muted);border:1px solid var(--line-strong);border-radius:999px;padding:4px 10px;line-height:1}
+  .agent-card-status{margin-top:10px;font-family:var(--mono);font-size:11.5px;
     letter-spacing:.04em;color:var(--muted);overflow-wrap:break-word}
-  .agent-card-memo{margin-top:10px}
-  .agent-card-memo .memo-pill{padding:6px 10px}
+  .agent-card-memo{margin-top:14px}
+  .agent-card-memo .memo-pill{padding:8px 14px}
 }

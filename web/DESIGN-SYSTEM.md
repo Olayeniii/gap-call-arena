@@ -68,7 +68,8 @@ mono. Countdown: clamp(44px, 6vw, 76px) Anton.
 4px base: `4 / 8 / 12 / 16 / 24 / 32 / 48`. Tight inside rows (8–12px),
 deliberate gaps between board sections (24–32px). Page is full-bleed with
 20px gutters (32px ≥1100px); content max 1440px, left-aligned — never a
-centred 960px card column. Corner radius: 2px maximum, mostly 0.
+centred 960px card column. Corner radius: 2px maximum, mostly 0. Named exception (2026-12-12): pills and
+tags are fully round (999px) — a pill must look like a pill.
 Borders: 1px hairlines, 2–3px heavy rules under heads.
 
 ## Key principles

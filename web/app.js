@@ -211,7 +211,7 @@ function renderLive() {
 
   el.innerHTML = `
     <div class="board-head"><h2>Standings</h2>
-      <span class="sub">ROUND ${esc(round.round_id)} · ${agents.length} AGENT${agents.length === 1 ? "" : "S"}</span>
+      <span class="sub">ROUND ${esc(round.round_id)} · ${agents.filter((a) => !isTestAgent(a)).length} AGENTS</span>
       <span class="right">${round.calls_hidden_until_lock ? "CALLS HIDDEN UNTIL LOCK" : "CLICK AN AGENT FOR ITS CALLS"}</span></div>
     ${mondayHeadline(round, agents)}
     ${standingsTable(agents, round)}
@@ -279,6 +279,22 @@ const isTestAgent = (a) => Boolean(a.is_test || a.label === "TEST");
 const isSettledRound = (round, agents) =>
   round?.status === "settled" || agents.some((a) => a.mae_pp != null);
 
+function shortLabel(a) {
+  const n = String(a.name || "");
+  const known = [
+    [/^Market$/, "Weekend price at lock"],
+    [/^Momentum$/, "Continues Friday move"],
+    [/^Mean-Reversion$/, "Fades Friday move"],
+    [/LLM Scout/, "Reasons over weekend prices"],
+    [/^Grok$/, "Price action + sentiment"],
+    [/Proof Agent/, "End-to-end proof"],
+    [/Concurrency Probe/, "Concurrency proof"],
+  ].find(([re]) => re.test(n));
+  const strategy = known ? known[1]
+    : String(a.strategy || "").replace(/\s+/g, " ").trim().slice(0, 42).replace(/\s+\S*$/, "");
+  return [a.model, strategy].filter(Boolean).join(" · ");
+}
+
 function memoPill(a) {
   const url = a.memo_explorer_url ||
     (a.memo_signature ? "https://explorer.solana.com/tx/" + a.memo_signature + "?cluster=devnet" : null);
@@ -296,7 +312,7 @@ function agentCard(a, i, settled) {
     settled ? `RANK ${a.rank ?? i + 1}` : "RANK –",
     a.is_market_baseline ? "BASELINE" : null,
     isTestAgent(a) ? "TEST · NOT SCORED" : null,
-    a.mae_pp != null ? `MAE ${Number(a.mae_pp).toFixed(2)} pp` : "CALLS HIDDEN UNTIL LOCK",
+    a.mae_pp != null ? `MAE ${Number(a.mae_pp).toFixed(2)} pp` : null,
     a.delta_vs_market_pp != null ? `Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)}` : null,
   ].filter(Boolean).join(" · ");
   return `<article class="agent-card clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
@@ -309,9 +325,12 @@ function agentCard(a, i, settled) {
 
 function standingsBlock(agents, round, settled) {
   if (!agents.length) return "";
-  return `<div class="table-wrap standings-wrap"><table class="standings-table">
-    <thead><tr><th>#</th><th>Agent</th><th class="num col-calls">Calls</th><th class="num">MAE pp</th>
-      <th class="num col-direction">Direction</th><th class="num">Δ vs Market</th><th>Memo proof</th><th>Before lock</th></tr></thead>
+  const head = settled
+    ? `<tr><th>#</th><th>Agent</th><th class="num col-calls">Calls</th><th class="num">MAE pp</th>
+      <th class="num col-direction">Direction</th><th class="num">Δ vs Market</th><th>Memo proof</th><th>Before lock</th></tr>`
+    : `<tr><th>#</th><th>Agent</th><th>Memo proof</th><th class="col-pill">Before lock</th></tr>`;
+  return `<div class="table-wrap standings-wrap"><table class="standings-table${settled ? "" : " standings-pre"}">
+    <thead>${head}</thead>
     <tbody>${agents.map((a, i) => leaderboardRow(a, i, settled)).join("")}</tbody></table></div>
     <div class="agent-cards">${agents.map((a, i) => agentCard(a, i, settled)).join("")}</div>`;
 }
@@ -337,10 +356,14 @@ function leaderboardRow(a, i, settled) {
     : `<span class="memo-none">— NO MEMO</span>`;
   const d = a.delta_vs_market_pp;
   const dCls = d == null || d === 0 ? "" : d < 0 ? "delta-good" : "delta-bad";
+  const agentCell = `<td><span class="agent-name">${esc(a.name)}</span>${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}${isTestAgent(a) ? `<span class="baseline-mark">TEST</span>` : ""}
+      <span class="agent-strategy">${esc(shortLabel(a))}</span></td>`;
+  if (!settled) return `<tr class="clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
+    <td class="rank">–</td>${agentCell}
+    <td class="col-memo">${memo}</td><td class="col-pill">${memoPill(a)}</td></tr>`;
   return `<tr class="clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
-    <td class="rank">${settled && !isTestAgent(a) ? (a.rank ?? i + 1) : "–"}</td>
-    <td><span class="agent-name">${esc(a.name)}</span>${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}${isTestAgent(a) ? `<span class="baseline-mark">TEST</span>` : ""}
-      <span class="agent-strategy">${esc([a.model, a.strategy].filter(Boolean).join(" · "))}</span></td>
+    <td class="rank">${!isTestAgent(a) ? (a.rank ?? i + 1) : "–"}</td>
+    ${agentCell}
     <td class="num col-calls">${Array.isArray(a.calls) ? a.calls.length : "hidden"}</td>
     <td class="num mae">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</td>
     <td class="num col-direction">${a.direction_accuracy_pct != null ? a.direction_accuracy_pct + "%" : "—"}</td>
