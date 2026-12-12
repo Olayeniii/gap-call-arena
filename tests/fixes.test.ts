@@ -1,9 +1,9 @@
 /**
  * Tests for the 2026-12-12 backend fixes:
- *  1. Market is_market_baseline durable flag (registration + migration).
+ *  1. Market is_market_baseline durable flag (registration + legacy upgrade).
  *  2. Common scored set (every scored agent called ∩ floor-eligible);
  *     Proof Agent labelled TEST and excluded from scoring/ranking.
- *  3. Per-entity Blob storage: migration preserves Memos, parallel
+ *  3. Per-entity Blob storage: legacy upgrade preserves Memos, parallel
  *     register/submit writes for different agents all survive.
  */
 import { describe, expect, it } from "vitest";
@@ -63,7 +63,7 @@ function submission(
 }
 
 describe("fix 1: durable Market baseline flag", () => {
-  it("migration flags the legacy live Market + Proof Agent, respects explicit false", () => {
+  it("legacy upgrade flags the legacy live Market + Proof Agent, respects explicit false", () => {
     const db = emptyDb();
     db.agents.push(
       agent({ agent_id: "agent_4893e420", name: "Market" }),
@@ -78,7 +78,7 @@ describe("fix 1: durable Market baseline flag", () => {
     expect(db.agents[2].is_market_baseline).toBe(false);
   });
 
-  it("migration renames the live LLM Scout stub record to the real LLM agent", () => {
+  it("legacy upgrade renames the live LLM Scout stub record to the real LLM agent", () => {
     const db = emptyDb();
     db.agents.push(
       agent({ agent_id: "agent_2b431bbf", name: "LLM Scout (rules-based stub)" }),
@@ -269,7 +269,7 @@ describe("fix 2: settlement on the common set, Proof TEST-excluded", () => {
 });
 
 describe("fix 3: per-entity blob storage", () => {
-  it("migration from legacy db.json preserves every agent/call/Memo and persists flags", async () => {
+  it("legacy upgrade from db.json preserves every agent/call/Memo and persists flags", async () => {
     const backend = new MemoryBlobBackend();
     const legacy = settleFixtureDb();
     // Strip flags to simulate the pre-fix live DB.
@@ -281,8 +281,8 @@ describe("fix 3: per-entity blob storage", () => {
     const legacyText = JSON.stringify(legacy);
     backend.store.set(DB_BLOB_PATH, legacyText);
     const store = new PerEntityBlobStore(backend);
-    const { db, migrated } = await store.loadDb();
-    expect(migrated).toBe(true);
+    const { db, initialized } = await store.loadDb();
+    expect(initialized).toBe(true);
     expect(backend.store.has(META_BLOB_PATH)).toBe(true);
     expect(backend.store.get(DB_BLOB_PATH)).toBe(legacyText); // backup untouched
     expect(db.agents).toHaveLength(4);
@@ -291,9 +291,9 @@ describe("fix 3: per-entity blob storage", () => {
     );
     expect(db.agents.find((a) => a.name === "Market")?.is_market_baseline).toBe(true);
     expect(db.agents.find((a) => a.name === "Proof Agent")?.label).toBe("TEST");
-    // Second load: no migration, same inventory.
+    // Second load: already initialised, same inventory.
     const again = await store.loadDb();
-    expect(again.migrated).toBe(false);
+    expect(again.initialized).toBe(false);
     expect(again.db.submissions).toHaveLength(4);
   });
 

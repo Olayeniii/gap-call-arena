@@ -14,7 +14,7 @@
  *   breaks ties; includes token-vs-underlying + DIVERGED flags when settled.
  * - get_agent_history({agent_id}) -> per-ticker calls vs actuals.
  *
- * Pre-lock call privacy (Esta, 2026-12-12): before a round's lock time,
+ * Pre-lock call privacy (2026-12-12): before a round's lock time,
  * get_leaderboard and get_agent_history (and therefore /api/leaderboard
  * and the page, which read the same service) return only agent name,
  * model, strategy label, Memo signature and block time per agent —

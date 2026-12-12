@@ -14,7 +14,7 @@
  * - Δ vs Market — the agent's MAE minus the Market baseline's MAE.
  *   Negative beats the baseline.
  *
- * Divergence (Esta's change 3): divergence (pp) = token gap % −
+ * Divergence (design change 3): divergence (pp) = token gap % −
  * underlying gap %. A round/ticker is flagged DIVERGED when
  * |divergence| >= 2.0 pp. Settlement is governed by the TOKEN price;
  * the underlying column is a check, not the settlement source.

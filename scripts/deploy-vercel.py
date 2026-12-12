@@ -9,12 +9,13 @@ data/db.json and .env are excluded.
 import base64, glob, hashlib, json, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEAM = "team_Hr4HYVNhudKiHy21ATTyORm3"
-PROJECT = "prj_bc66NqWvV6ekJvlrKiraQgrWuZZJ"
+TEAM = os.environ.get("VERCEL_TEAM_ID", "<team-id>")
+PROJECT = os.environ.get("VERCEL_PROJECT_ID", "<project-id>")
+VERCEL_CLI = os.environ.get("VERCEL_CLI", "vercel")
 
 def call(tool, args):
     out = subprocess.run(
-        ["/opt/hatch/bin/vercel", "call-tool", "--name", tool,
+        [VERCEL_CLI, "call-tool", "--name", tool,
          "--arguments-json", json.dumps(args)],
         capture_output=True, text=True)
     if out.returncode != 0:

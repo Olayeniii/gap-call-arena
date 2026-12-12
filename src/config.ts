@@ -129,7 +129,7 @@ export const BACKTEST_ROUNDS: RoundDef[] = [
 ];
 
 /**
- * Volume floor (Esta's change 2). A ticker is scored only if BOTH windows
+ * Volume floor (design change 2). A ticker is scored only if BOTH windows
  * pass: total window volume >= $1,000 USD AND at least 4 of 5 candles
  * present. The $1,000 number comes from the data: in the Dec 4–7 backtest,
  * AAPLx's reference window totalled $966.75 across 2 candles (fails both
@@ -142,7 +142,7 @@ export const VOLUME_FLOOR_USD = 1000;
 export const MIN_CANDLES_PER_WINDOW = 4;
 export const WINDOW_MINUTES = 5;
 
-/** DIVERGED flag threshold (Esta's change 3): |token − underlying| >= 2.0 pp. */
+/** DIVERGED flag threshold (design change 3): |token − underlying| >= 2.0 pp. */
 export const DIVERGENCE_THRESHOLD_PP = 2.0;
 
 /** Predicted gaps must be within ±100 pp (a weekend gap beyond that is a bad input, not a call). */

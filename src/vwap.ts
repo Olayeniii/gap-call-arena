@@ -1,5 +1,5 @@
 /**
- * Gap Call Arena — 5-minute VWAP method (Esta's change 1).
+ * Gap Call Arena — 5-minute VWAP method (design change 1).
  *
  * Single-minute closes are too noisy to settle on — one thin print can
  * move a ticker. So both prices are 5-minute VWAPs:
@@ -98,7 +98,7 @@ export interface FloorCheck {
 }
 
 /**
- * Volume floor (Esta's change 2): total window volume >= $1,000 USD in
+ * Volume floor (design change 2): total window volume >= $1,000 USD in
  * EACH window AND at least 4 of 5 candles present in EACH window.
  * A ticker that fails in either window is left unscored — shown as
  * "not scored — thin volume", never scored on a thin print.

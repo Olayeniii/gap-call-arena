@@ -1,5 +1,6 @@
 /** GET /api/health — service + Memo signer public key + devnet balance. */
 import { Connection, PublicKey } from "@solana/web3.js";
+import { storageBackendName } from "../blob-store.js";
 import { sendJson, withArena, type ApiRequest, type ApiResponse } from "./_shared.js";
 export const config = { maxDuration: 60 };
 export default async function handler(_req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -19,7 +20,7 @@ export default async function handler(_req: ApiRequest, res: ApiResponse): Promi
         memo_signer_pubkey: signerPubkey,
         memo_signer_balance_lamports: balanceLamports,
         network: "solana-devnet",
-        storage: "per-entity-blob-v2",
+        storage: `per-entity-v2/${storageBackendName()}`,
         inventory: {
           agents: db.agents.length,
           submissions: db.submissions.length,

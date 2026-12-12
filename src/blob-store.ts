@@ -4,7 +4,7 @@
  * The local/stdio server uses a JSON file DB (src/db.ts). On Vercel the
  * filesystem is ephemeral, so the deployed functions keep the same
  * logical DB in a PRIVATE Vercel Blob store (`gap-call-arena-db`), one
- * blob per entity (v2 layout):
+ * entity per path (v2 layout):
  *
  *   arena/v2/agents/{agent_id}.json            one Agent record
  *   arena/v2/calls/{round_id}/{agent_id}.json  that agent's submissions
@@ -12,11 +12,11 @@
  *                                              superseded history)
  *   arena/v2/rounds/{round_id}.json            round record / ref prices
  *   arena/v2/settlements/{round_id}.json       settlement
- *   arena/v2/meta.json                         migration marker (last)
+ *   arena/v2/meta.json                         layout marker (last)
  *   arena/signer.json                          Memo signer secret (private)
  *   arena/db.json                              LEGACY single-file DB,
  *                                              kept untouched as the
- *                                              pre-migration backup
+ *                                              legacy backup
  *
  * Why: the old layout rewrote one shared arena/db.json after every
  * request — concurrent requests were last-write-wins and could erase
@@ -27,13 +27,13 @@
  * in parallel touch disjoint blobs, so both survive; there is no
  * shared index blob on the submit/register path to race on.
  *
- * Migration: if arena/v2/meta.json is absent, the legacy arena/db.json
- * (or, on a truly first run, the published BACKTEST leaderboard) is
- * unioned with any partial v2 entities, role flags are normalised
- * (Market baseline / Proof Agent TEST), every entity blob is written,
- * and meta.json is written last — so a crashed migration simply reruns
- * idempotently on the next request. No Memo signature is dropped: the
- * whole legacy DB is carried over entity by entity.
+ * Initialisation: if arena/v2/meta.json is absent, the legacy
+ * arena/db.json (or, on a truly first run, the published BACKTEST
+ * leaderboard) is unioned with any partial v2 entities, role flags
+ * are normalised (Market baseline / Proof Agent TEST), every entity
+ * is written, and meta.json is written last — so a crashed first run
+ * simply reruns idempotently on the next request. No Memo signature
+ * is dropped: the whole legacy DB is carried over entity by entity.
  *
  * Remaining consistency limits, stated plainly:
  * - Blob list/read is eventually consistent (~30s observed live
@@ -237,6 +237,12 @@ export interface BlobBackend {
   getText(path: string): Promise<string | null>;
   putText(path: string, text: string): Promise<void>;
   listPaths(prefix: string): Promise<string[]>;
+  /**
+   * Optional bulk read. When present, loadDb fetches every entity in
+   * ONE batch request instead of list + per-blob gets. Missing paths
+   * map to null.
+   */
+  batchGet?(paths: string[]): Promise<Map<string, string | null>>;
 }
 
 export const vercelBlobBackend: BlobBackend = {
@@ -335,7 +341,7 @@ export function entitiesToDb(entities: Map<string, string>): Db {
 export class PerEntityBlobStore {
   constructor(private readonly backend: BlobBackend) {}
 
-  /** Write every entity blob + the meta marker last. */
+  /** Write every entity + the layout marker last. */
   async writeAll(db: Db): Promise<string[]> {
     const entities = dbToEntities(db);
     await Promise.all(
@@ -346,7 +352,7 @@ export class PerEntityBlobStore {
       JSON.stringify({
         version: 2,
         layout: "per-entity",
-        migrated_at: new Date().toISOString(),
+        initialized_at: new Date().toISOString(),
         counts: {
           agents: db.agents.length,
           submissions: db.submissions.length,
@@ -359,23 +365,32 @@ export class PerEntityBlobStore {
   }
 
   /**
-   * Load the union of all entity blobs. Migrates from the legacy
+   * Load the union of all entities. Initialises from the legacy
    * single-file DB (or the published BACKTEST data on first run) when
-   * the v2 meta marker is absent.
+   * the v2 layout marker is absent.
    */
-  async loadDb(): Promise<{ db: Db; migrated: boolean; entityCount: number }> {
+  async loadDb(): Promise<{ db: Db; initialized: boolean; entityCount: number }> {
     const paths = await this.backend.listPaths(V2_PREFIX);
     const entities = new Map<string, string>();
-    await Promise.all(
-      paths.map(async (path) => {
-        const text = await this.backend.getText(path);
+    if (this.backend.batchGet) {
+      // One batch request for every entity (HTTP backend) instead of
+      // list + N parallel gets.
+      const batch = await this.backend.batchGet(paths);
+      for (const [path, text] of batch) {
         if (text !== null) entities.set(path, text);
-      }),
-    );
-    if (entities.has(META_BLOB_PATH)) {
-      return { db: entitiesToDb(entities), migrated: false, entityCount: entities.size };
+      }
+    } else {
+      await Promise.all(
+        paths.map(async (path) => {
+          const text = await this.backend.getText(path);
+          if (text !== null) entities.set(path, text);
+        }),
+      );
     }
-    // No marker: first run or a crashed/partial migration. Union the
+    if (entities.has(META_BLOB_PATH)) {
+      return { db: entitiesToDb(entities), initialized: false, entityCount: entities.size };
+    }
+    // No marker: first run or a crashed/partial initialisation. Union the
     // legacy DB with whatever v2 entities already landed (v2 wins per
     // entity), normalise role flags, write everything, marker last.
     const legacyText = await this.backend.getText(DB_BLOB_PATH);
@@ -385,7 +400,7 @@ export class PerEntityBlobStore {
     const db = mergeDb(legacy, entitiesToDb(entities));
     normalizeAgentFlags(db);
     await this.writeAll(db);
-    return { db, migrated: true, entityCount: dbToEntities(db).size + 1 };
+    return { db, initialized: true, entityCount: dbToEntities(db).size + 1 };
   }
 
   /**
@@ -408,11 +423,69 @@ export class PerEntityBlobStore {
 }
 
 
-const store = new PerEntityBlobStore(vercelBlobBackend);
+/**
+ * Storage backend selected via STORAGE_BACKEND env: "remote" selects the
+ * HTTP storage service (GAP_STORAGE_URL + GAP_STORAGE_TOKEN required —
+ * selection fails loudly when either is missing). Anything else keeps
+ * Vercel Blob (default). The import is dynamic so the Blob path never
+ * depends on the HTTP backend code.
+ */
+export type StorageBackendName = "remote" | "blob";
+
+export function storageBackendName(
+  env: NodeJS.ProcessEnv = process.env,
+): StorageBackendName {
+  return env.STORAGE_BACKEND?.trim().toLowerCase() === "remote" ? "remote" : "blob";
+}
+
+export async function selectBackend(
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<BlobBackend> {
+  if (storageBackendName(env) === "remote") {
+    const { RemoteStorageBackend } = await import("./remote-store.js");
+    return RemoteStorageBackend.fromEnv(env);
+  }
+  return vercelBlobBackend;
+}
+
+let storePromise: Promise<PerEntityBlobStore> | null = null;
+let backendPromise: Promise<BlobBackend> | null = null;
+
+export function getBackend(): Promise<BlobBackend> {
+  backendPromise ??= selectBackend();
+  return backendPromise;
+}
+
+export function getStore(): Promise<PerEntityBlobStore> {
+  storePromise ??= getBackend().then((b) => new PerEntityBlobStore(b));
+  return storePromise;
+}
 
 /** Warm-instance union cache: this instance always sees its own writes. */
 let lastKnownDb: Db | null = null;
 const baselines = new Map<string, Db>();
+
+/**
+ * Short-lived read cache for loadDb (per warm instance): back-to-back
+ * requests on one instance reuse the
+ * last load for STORAGE_READ_CACHE_MS (default 3000ms) instead of
+ * re-fetching every entity. Consistency: a cached read can be up to
+ * the TTL stale w.r.t. OTHER instances' writes — the same class of
+ * lag Blob list eventual consistency already imposed (~30s observed),
+ * only shorter. This instance's own writes invalidate the cache and
+ * are always visible via the lastKnownDb union below, so read-your-
+ * own-writes still holds. Set STORAGE_READ_CACHE_MS=0 to disable.
+ */
+export function readCacheMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env.STORAGE_READ_CACHE_MS ?? "3000");
+  return Number.isFinite(raw) && raw > 0 ? raw : 0;
+}
+
+let readCache: { db: Db; at: number } | null = null;
+
+export function invalidateReadCache(): void {
+  readCache = null;
+}
 
 function cloneDb(db: Db): Db {
   return JSON.parse(JSON.stringify(db)) as Db;
@@ -423,7 +496,15 @@ function cloneDb(db: Db): Db {
  * Returns the snapshot path; pass it to syncDbUp afterwards.
  */
 export async function syncDbDown(): Promise<string> {
-  const { db } = await store.loadDb();
+  const ttl = readCacheMs();
+  let db: Db;
+  if (readCache && ttl > 0 && Date.now() - readCache.at < ttl) {
+    db = cloneDb(readCache.db);
+  } else {
+    const store = await getStore();
+    ({ db } = await store.loadDb());
+    readCache = { db: cloneDb(db), at: Date.now() };
+  }
   const merged = lastKnownDb ? mergeDb(lastKnownDb, db) : db;
   // Normalise BEFORE taking the baseline: derived fields (role flags,
   // model labels) must not make every agent blob look "changed" on
@@ -445,7 +526,9 @@ export async function syncDbUp(tmpPath?: string): Promise<string[]> {
   try {
     const current = JSON.parse(readFileSync(path, "utf8")) as Db;
     const baseline = baselines.get(path) ?? emptyDb();
+    const store = await getStore();
     const written = await store.saveDiff(baseline, current);
+    if (written.length > 0) invalidateReadCache();
     lastKnownDb = lastKnownDb ? mergeDb(lastKnownDb, current) : cloneDb(current);
     return written;
   } finally {
@@ -465,14 +548,15 @@ export async function ensureSigner(): Promise<string> {
     const secret = JSON.parse(readFileSync(TMP_SIGNER_PATH, "utf8")) as number[];
     return Keypair.fromSecretKey(Uint8Array.from(secret)).publicKey.toBase58();
   }
-  const existing = await vercelBlobBackend.getText(SIGNER_BLOB_PATH);
+  const backend = await getBackend();
+  const existing = await backend.getText(SIGNER_BLOB_PATH);
   let secret: number[];
   if (existing) {
     secret = JSON.parse(existing) as number[];
   } else {
     const kp = Keypair.generate();
     secret = Array.from(kp.secretKey);
-    await vercelBlobBackend.putText(SIGNER_BLOB_PATH, JSON.stringify(secret));
+    await backend.putText(SIGNER_BLOB_PATH, JSON.stringify(secret));
   }
   writeFileSync(TMP_SIGNER_PATH, JSON.stringify(secret), { mode: 0o600 });
   process.env.SOLANA_KEYPAIR_PATH = TMP_SIGNER_PATH;

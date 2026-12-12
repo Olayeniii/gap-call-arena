@@ -31,7 +31,8 @@
     "seed": "tsx scripts/seed-agents.ts",
     "prove-tools": "tsx scripts/prove-tools.ts",
     "sync-web": "tsx scripts/sync-web-leaderboard.ts",
-    "reseed-market": "tsx scripts/reseed-market.ts"
+    "reseed-market": "tsx scripts/reseed-market.ts",
+    "seed:storage": "tsx scripts/seed-storage.ts"
   },
   "type": "module",
   "version": "0.1.0",

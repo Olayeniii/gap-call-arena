@@ -29,7 +29,7 @@ export interface Agent {
   token_hash: string;
   created_at: string;
   /**
-   * Durable role flags, set at registration/seed time (or migrated once
+   * Durable role flags, set at registration/seed time (or backfilled once
    * for pre-flag records by normalizeAgentFlags) and then read from the
    * record everywhere — leaderboard, publish, settlement. Never inferred
    * from the name at read time once present.
@@ -265,7 +265,7 @@ export function canonicalHashSafe(calls: CallInput[]): string {
 
 /**
  * Pre-flag live records (registered 2026-12-11, before role flags
- * existed). Migrated once by normalizeAgentFlags; after that the flag
+ * existed). Backfilled once by normalizeAgentFlags; after that the flag
  * on the record is the source of truth.
  */
 export const LEGACY_MARKET_AGENT_IDS = new Set(["agent_4893e420", "seed-market"]);

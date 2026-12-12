@@ -1,5 +1,5 @@
 /**
- * Pre-lock call privacy (Esta, 2026-12-12): before lock,
+ * Pre-lock call privacy (2026-12-12): before lock,
  * get_leaderboard, get_agent_history, /api/leaderboard (same service
  * method) and the published static board must return only agent name,
  * model, strategy label, Memo signature and block time — never calls

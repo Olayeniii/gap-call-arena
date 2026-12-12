@@ -4,10 +4,8 @@
  *   npm run reseed-market            # real re-submission via deployed MCP
  *   npm run reseed-market -- --check # validate creds/round/prices, submit NOTHING
  *
- * Scheduled unattended run (Mon 14 Dec 2026 00:45 UTC = 01:45 WAT,
- * 15 minutes before the 01:00 UTC lock):
- *
- *   cd /home/hatch/workspace/long-tail/gap-call-arena/repo && /opt/hatch-image/bin/npm run reseed-market
+ * A scheduled unattended run executes this shortly before lock
+ * (Mon 14 Dec 2026 00:45 UTC, 15 minutes before the 01:00 UTC lock).
  *
  * What it does:
  *  1. Loads Market's credentials from OUTSIDE the repo
