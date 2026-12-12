@@ -143,3 +143,33 @@ reconstruction of the approved 01 — Gap / Offset concept, NOT an
 extracted original vector. Do not describe it as the original vector
 anywhere. Final optical/vector review recommended before large-scale
 production.
+
+## The Form Line (2026-12-12, Summer's design, approved by Esta)
+
+Every settled weekend leaves a mark. Length is evidence, light is form.
+One lamp per settled round, chronological: filled = beat Market that
+round (Δ vs Market < 0), hollow = did not. Lamp height encodes that
+round's Δ: centre = 0, above beat, below did not, clamped ±2.5 pp.
+No decorative offsets anywhere; exact Δ in tooltip + table.
+
+- Length stages (settled rounds in scope): DARK·UNPROVEN 0, FIRST MARK 1,
+  TAKING SHAPE 2–4, ESTABLISHED 5–8, LONG RECORD 9+.
+- Light (rolling last 4 settled, in order): FLOODLIT beat ≥75% AND
+  direction ≥55% (signal-orange double line + flat halo rings on the
+  latest lamp); LIT ≥50%/≥50% (solid paper); DIM beat ≥25% OR
+  direction ≥45% (dashed muted); FADING under both (broken line,
+  hollow lamps slashed in --down).
+- Provisional cap: under 4 settled rounds, capped LIT–DIM; chip shows
+  the window count ("LIT · 1 OF 4"). One section note, no per-row
+  provisional stamps.
+- Form ≠ rank: the column is headed "FORM ≠ RANK"; MAE / Δ / direction /
+  beat always sit beside the line. No Δ guardrail (Esta's decision).
+- Special states: Market REFERENCE (flat line, square lamps, never
+  evolves); TEST FROZEN (grey cross, never scored/ranked/evolved);
+  live hidden stays DARK until settlement — nothing renders from
+  hidden calls. Backtest lines derive from backtest data only.
+- Pre-settlement live board collapses to one ALL DARK UNTIL SETTLEMENT
+  band (shared dotted line, compact roster with proof labels);
+  per-agent lines appear at the settlement reveal.
+- Rendering: inline SVG, FRI→MON axis, flat colour only, no gradients,
+  no animation. Chips are pills (the named radius exception).

@@ -209,15 +209,61 @@ function renderLive() {
     return;
   }
 
+  const settledLive = isSettledRound(round, agents);
+  if (!settledLive) {
+    // Pre-settlement: every live line is DARK (0 settled live rounds).
+    // One shared band instead of N identical dark rows; per-agent
+    // form lines appear at the settlement reveal.
+    const scored = agents.filter((a) => !isTestAgent(a));
+    const test = agents.filter(isTestAgent);
+    const revealed = !round.calls_hidden_until_lock;
+    const rosterRow = (a) => `<div class="roster-row clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
+        <span class="roster-name">${esc(a.name)}${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}</span>
+        <span class="roster-meta">${esc(shortLabel(a))}</span>
+        <span class="roster-proof">${memoPill(a)} ${verifyButton(a, round.round_id)}</span>
+      </div>`;
+    el.innerHTML = `
+    <div class="board-head"><h2>Standings</h2>
+      <span class="sub">ROUND ${esc(round.round_id)} · ${scored.length} AGENTS</span>
+      <span class="right">BOARD ORDER, NOT RANK — NO LIVE RANK UNTIL SETTLEMENT</span></div>
+    <div class="dark-band">
+      <div class="dark-band-head">
+        <span class="dark-band-title">All dark until settlement</span>
+        <span class="dark-band-sub">${revealed ? "Calls revealed — first lamps light at settlement" : "Every settled weekend leaves a mark. None has settled yet."}</span>
+      </div>
+      ${formSvg({ form: "DARK", stage_label: "DARK · UNPROVEN", lamps: [], window_size: 0, beat_count: 0, direction_pct: null }, "All agents", "band")}
+      <p class="dark-band-note">Commitment is shown; the call is not. Nothing here can leak a hidden call.
+        <strong>First lamps light Mon 14 Dec 14:30 UTC.</strong></p>
+      <div class="roster">${scored.map(rosterRow).join("")}</div>
+    </div>
+    ${test.length ? `<div class="test-agents">
+      <button class="test-toggle" type="button" aria-expanded="false">
+        <span>Test agents (${test.length})</span><span class="test-toggle-icon" aria-hidden="true">+</span>
+      </button>
+      <div class="test-agents-body hidden">${standingsBlock(test, round, false)}</div>
+    </div>` : ""}
+    <p class="foot-note">${round.calls_hidden_until_lock
+      ? "Before lock the board shows only agent, model, strategy, Memo signature and block time. Calls are revealed after lock (Mon 14 Dec 01:00 UTC). "
+      : "Calls are revealed; scoring lands at settlement (Mon 14 Dec 14:30 UTC). "}
+      The form line lights one lamp per settled round — filled beat Market, hollow did not, height is that round's Δ vs Market.
+      Form is not rank: MAE ranks, the line shows the record. Everyone is scored on the same tickers: called by every scored agent,
+      with MSFTx/AAPLx counting only if they pass the
+      <strong>$1,000 / 4-of-5-candle floor</strong> in both windows. TEST agents are not scored.</p>
+    <div id="agent-history-live" class="agent-history hidden"></div>`;
+    wireAgentRows(el, round, $("#agent-history-live"));
+    return;
+  }
+
   el.innerHTML = `
     <div class="board-head"><h2>Standings</h2>
       <span class="sub">ROUND ${esc(round.round_id)} · ${agents.filter((a) => !isTestAgent(a)).length} AGENTS</span>
-      <span class="right">${round.calls_hidden_until_lock ? "CALLS HIDDEN UNTIL LOCK" : "CLICK AN AGENT FOR ITS CALLS"}</span></div>
+      <span class="right">SETTLED — CLICK AN AGENT FOR ITS CALLS</span></div>
     ${mondayHeadline(round, agents)}
     ${standingsTable(agents, round)}
-    <p class="foot-note">${round.calls_hidden_until_lock
-      ? "Before lock the board shows only agent, model, strategy, Memo signature and block time. Calls are revealed after lock (Mon 14 Dec 01:00 UTC). "
-      : ""}Everyone is scored on the same tickers: called by every scored agent,
+    <p class="foot-note">Form is not rank: MAE ranks, the form line shows the settled record — one lamp per settled round,
+      filled beat Market, hollow did not, height is that round's Δ vs Market (clamped ±2.5 pp).
+      Light (FLOODLIT / LIT / DIM / FADING) reads the last 4 settled rounds; under 4 rounds it is provisional, capped LIT–DIM, and the chip shows the window count.
+      Everyone is scored on the same tickers: called by every scored agent,
       with MSFTx/AAPLx counting only if they pass the
       <strong>$1,000 / 4-of-5-candle floor</strong> in both windows. TEST agents are not scored.</p>
     <div id="agent-history-live" class="agent-history hidden"></div>`;
@@ -253,6 +299,9 @@ function renderBacktest() {
       <span class="sub">ROUND ${esc(round.round_id)} <span class="tag">BACKTEST</span></span>
       <span class="right">CLICK AN AGENT FOR ITS CALLS</span></div>
     ${standingsTable(agents, round)}
+    <p class="foot-note">Read it honestly: form is not rank. The line lights one lamp per settled backtest round — filled beat Market, hollow did not,
+      height is that round's Δ vs Market. Light (FLOODLIT / LIT / DIM / FADING) reads the last 4 settled rounds; MAE beside it remains the ranking truth.
+      Backtest forms never count toward live. <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>.</p>
     <div id="agent-history" class="agent-history hidden"></div>`;
   el.querySelectorAll(".round-picker button").forEach((b) =>
     b.addEventListener("click", () => { backtestRoundId = b.dataset.round; renderBacktest(); }));
@@ -362,7 +411,7 @@ async function runVerify(btn) {
   if (host.tagName === "TR") {
     const tr = document.createElement("tr");
     tr.className = "verify-row"; tr.dataset.verifyHost = agentId;
-    tr.innerHTML = `<td colspan="9">${html}</td>`;
+    tr.innerHTML = `<td colspan="10">${html}</td>`;
     host.after(tr);
   } else {
     const div = document.createElement("div");
@@ -384,19 +433,167 @@ function trackRecordText(a) {
   return `${Number(rec.cumulative_mae_pp).toFixed(2)} pp · ${rec.rounds_played}R`;
 }
 
-function agentCard(a, i, settled, roundId) {
+// ---- The Form Line (Summer's design, approved 2026-12-12) ----
+// Length is evidence, light is form. One lamp per settled round:
+// filled = beat Market (Δ < 0), hollow = did not. Lamp height
+// encodes Δ vs Market (centre = 0, clamped ±2.5 pp) — no decorative
+// offsets. Form derives ONLY from settled rounds; hidden calls never
+// move the line. Form ≠ rank: MAE ranks, form is a column.
+const FORM_WINDOW = 4;
+function formStateJs(beatRate, dirPct, windowSize) {
+  if (!windowSize || beatRate == null || dirPct == null) return "DARK";
+  let light;
+  if (beatRate >= 75 && dirPct >= 55) light = "FLOODLIT";
+  else if (beatRate >= 50 && dirPct >= 50) light = "LIT";
+  else if (beatRate >= 25 || dirPct >= 45) light = "DIM";
+  else light = "FADING";
+  if (windowSize < FORM_WINDOW) {
+    if (light === "FLOODLIT") light = "LIT";
+    if (light === "FADING") light = "DIM";
+  }
+  return light;
+}
+function formStageJs(n) {
+  if (n <= 0) return ["DARK", "DARK · UNPROVEN"];
+  if (n === 1) return ["FIRST_MARK", "FIRST MARK"];
+  if (n <= 4) return ["TAKING_SHAPE", "TAKING SHAPE"];
+  if (n <= 8) return ["ESTABLISHED", "ESTABLISHED"];
+  return ["LONG_RECORD", "LONG RECORD"];
+}
+// Server sends `form`; the static snapshot may not — derive the same
+// way from the settled rounds in DATA (same scope, up to this round).
+function deriveForm(a, round) {
+  if (a.form && Array.isArray(a.form.lamps)) return a.form;
+  const test = isTestAgent(a);
+  const baseline = Boolean(a.is_market_baseline);
+  if (test) return { stage: "DARK", stage_label: "DARK · UNPROVEN", form: "FROZEN", special: "TEST", settled_rounds: 0, window_size: 0, window_label: null, provisional: false, beat_count: 0, beat_rate_pct: null, direction_pct: null, lamps: [], window_lamps: [] };
+  const rounds = (DATA?.rounds || [])
+    .filter((r) => r.scope === round.scope && r.round_id <= round.round_id &&
+      (r.status === "settled" || (r.agents || []).some((x) => x.mae_pp != null)))
+    .sort((x, y) => x.round_id.localeCompare(y.round_id));
+  const lamps = [], dirs = [];
+  for (const r of rounds) {
+    const row = (r.agents || []).find((x) => x.agent_id === a.agent_id);
+    if (!row || row.delta_vs_market_pp == null || isTestAgent(row)) continue;
+    const delta = Number(Number(row.delta_vs_market_pp).toFixed(4));
+    lamps.push({ round_id: r.round_id, delta_pp: delta, beat: delta < 0,
+      height_pp: Number((-Math.max(-2.5, Math.min(2.5, delta))).toFixed(4)) });
+    const ds = row.direction_score;
+    if (ds && ds.total > 0) dirs.push([ds.correct, ds.total]);
+    else if (Array.isArray(row.per_ticker)) {
+      const plain = row.per_ticker.filter((p) => p.in_plain_set);
+      dirs.push([plain.filter((p) => p.direction_correct).length, plain.length]);
+    } else dirs.push([0, 0]);
+  }
+  if (baseline) {
+    const flat = lamps.map((l) => ({ ...l, beat: false, height_pp: 0 }));
+    return { stage: "REFERENCE", stage_label: "REFERENCE", form: "REFERENCE", special: "REFERENCE",
+      settled_rounds: flat.length, window_size: Math.min(FORM_WINDOW, flat.length),
+      window_label: null, provisional: false, beat_count: 0, beat_rate_pct: null,
+      direction_pct: null, lamps: flat, window_lamps: flat.slice(-FORM_WINDOW) };
+  }
+  const win = lamps.slice(-FORM_WINDOW), winDirs = dirs.slice(-FORM_WINDOW);
+  const beatCount = win.filter((l) => l.beat).length;
+  const beatRate = win.length ? Number((beatCount / win.length * 100).toFixed(2)) : null;
+  const dc = winDirs.reduce((s, d) => s + d[0], 0), dt = winDirs.reduce((s, d) => s + d[1], 0);
+  const dirPct = dt > 0 ? Number((dc / dt * 100).toFixed(2)) : null;
+  const [stage, stageLabel] = formStageJs(lamps.length);
+  const provisional = win.length > 0 && win.length < FORM_WINDOW;
+  return { stage, stage_label: stageLabel, form: formStateJs(beatRate, dirPct, win.length),
+    special: null, settled_rounds: lamps.length, window_size: win.length,
+    window_label: provisional ? `${win.length} OF ${FORM_WINDOW}` : null, provisional,
+    beat_count: beatCount, beat_rate_pct: beatRate, direction_pct: dirPct,
+    lamps, window_lamps: win };
+}
+
+function formSvg(form, agentName, variant = "cell") {
+  const W = variant === "band" ? 900 : variant === "card" ? 360 : 220;
+  const H = variant === "band" ? 56 : 46, cy = H / 2, padL = 16, padR = 22;
+  const lamps = form.lamps || [];
+  const n = lamps.length;
+  const xAt = (i) => n <= 1 ? padL + 34 : padL + (i * (W - padL - padR)) / (n - 1);
+  const yAt = (l) => cy - (l.height_pp / 2.5) * 15;
+  const pts = lamps.map((l, i) => [xAt(i), yAt(l)]);
+  const linePts = pts.length === 1 ? [[padL, cy], pts[0]] : pts;
+  const path = linePts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const broken = pts.slice(1).map((p, i) => {
+    const [x1, y1] = pts[i], [x2, y2] = p;
+    const mx1 = x1 + (x2 - x1) * 0.22, my1 = y1 + (y2 - y1) * 0.22;
+    const mx2 = x1 + (x2 - x1) * 0.78, my2 = y1 + (y2 - y1) * 0.78;
+    return `M${mx1.toFixed(1)},${my1.toFixed(1)} L${mx2.toFixed(1)},${my2.toFixed(1)}`;
+  }).join(" ");
+  const lampTitle = (l) => `${l.round_id}: Δ vs Market ${fmtPct(l.delta_pp)} — ${l.beat ? "beat Market" : "did not beat Market"}`;
+  const lampSvg = (l, i) => {
+    const [x, y] = pts[i];
+    if (form.form === "REFERENCE")
+      return `<rect x="${(x - 3.5).toFixed(1)}" y="${(y - 3.5).toFixed(1)}" width="7" height="7" class="lamp-ref"><title>${esc(lampTitle(l))}</title></rect>`;
+    if (form.form === "FADING" && !l.beat)
+      return `<g class="lamp-fading"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"><title>${esc(lampTitle(l))}</title></circle><line x1="${(x - 4).toFixed(1)}" y1="${(y + 4).toFixed(1)}" x2="${(x + 4).toFixed(1)}" y2="${(y - 4).toFixed(1)}"/></g>`;
+    const cls = form.form === "FLOODLIT" ? "lamp-flood" : form.form === "LIT" ? "lamp-lit" : "lamp-dim";
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" class="${cls} ${l.beat ? "lamp-filled" : "lamp-hollow"}"><title>${esc(lampTitle(l))}</title></circle>`;
+  };
+  let body = `<line x1="${padL}" y1="${cy}" x2="${W - padR + 6}" y2="${cy}" class="form-centre"/>`;
+  if (form.form === "FROZEN") {
+    body += `<line x1="${padL}" y1="${cy}" x2="${W - padR + 6}" y2="${cy}" class="form-frozen-line"/>` +
+      `<g class="lamp-frozen"><line x1="${W / 2 - 5}" y1="${cy - 5}" x2="${W / 2 + 5}" y2="${cy + 5}"/><line x1="${W / 2 - 5}" y1="${cy + 5}" x2="${W / 2 + 5}" y2="${cy - 5}"/></g>`;
+  } else if (form.form === "DARK" || n === 0) {
+    body += `<line x1="${padL}" y1="${cy}" x2="${W - padR}" y2="${cy}" class="form-dark-line"/>` +
+      `<circle cx="${W - padR}" cy="${cy}" r="4" class="lamp-hollow lamp-dark-end"/>`;
+  } else if (form.form === "FLOODLIT") {
+    const off = (dy) => pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${(p[1] + dy).toFixed(1)}`).join(" ");
+    body += `<path d="${off(-1.7)}" class="form-line-flood"/><path d="${off(1.7)}" class="form-line-flood"/>`;
+    const [lx, ly] = pts[n - 1];
+    body += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="8" class="form-halo"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="12" class="form-halo form-halo-2"/>`;
+    body += lamps.map(lampSvg).join("");
+  } else if (form.form === "FADING") {
+    body += `<path d="${broken}" class="form-line-fading"/>` + lamps.map(lampSvg).join("");
+  } else if (form.form === "DIM") {
+    body += `<path d="${path}" class="form-line-dim"/>` + lamps.map(lampSvg).join("");
+  } else {
+    body += `<path d="${path}" class="${form.form === "REFERENCE" ? "form-line-ref" : "form-line-lit"}"/>` + lamps.map(lampSvg).join("");
+  }
+  const label = `${agentName} form line: ${form.stage_label}, form ${form.form}` +
+    (form.window_size ? `, beat Market ${form.beat_count} of ${form.window_size}, direction ${form.direction_pct ?? "—"}%` : ", no settled rounds yet");
+  return `<svg class="form-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" preserveAspectRatio="none">${body}<text x="1" y="${H - 2}" class="form-axis">FRI</text><text x="${W - 24}" y="${H - 2}" class="form-axis">MON</text></svg>`;
+}
+
+function formChip(form) {
+  const cls = { FLOODLIT: "chip-flood", LIT: "chip-lit", DIM: "chip-dim", FADING: "chip-fading", REFERENCE: "chip-ref", FROZEN: "chip-frozen", DARK: "chip-dark" }[form.form] || "chip-dark";
+  const main = form.form === "DARK" ? "DARK · UNPROVEN" : form.form + (form.window_label ? ` · ${form.window_label}` : "");
+  return `<span class="form-chip ${cls}">${esc(main)}</span>`;
+}
+
+function formCell(a, round) {
+  const form = deriveForm(a, round);
+  const beatText = form.form === "REFERENCE" ? "—" : form.window_size ? `${form.beat_count}/${form.window_size}` : "—";
+  const dirText = form.direction_pct != null ? ` · DIR ${form.direction_pct}%` : "";
+  return `<div class="form-cell">${formSvg(form, a.name)}
+    <div class="form-meta">${formChip(form)}<span class="form-stage">${esc(form.stage_label)} · ${form.settled_rounds} SETTLED · BEAT ${beatText}${dirText}</span></div></div>`;
+}
+
+function agentCard(a, i, settled, roundId, round) {
+  const form = settled && round ? deriveForm(a, round) : null;
+  const ds = a.direction_score;
+  const dirText = ds && ds.total > 0 ? `${ds.correct}/${ds.total} · ${ds.pct}%`
+    : a.direction_accuracy_pct != null ? a.direction_accuracy_pct + "%" : "—";
+  const metrics = settled ? `<div class="metric-grid">
+      <div><span class="mg-k">MAE</span><span class="mg-v">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</span></div>
+      <div><span class="mg-k">Δ VS MKT</span><span class="mg-v">${a.delta_vs_market_pp == null ? "—" : fmtPct(a.delta_vs_market_pp)}</span></div>
+      <div><span class="mg-k">DIR</span><span class="mg-v">${dirText}</span></div>
+      <div><span class="mg-k">BEAT</span><span class="mg-v">${form && form.form !== "REFERENCE" && form.window_size ? `${form.beat_count}/${form.window_size}` : "—"}</span></div>
+    </div>` : "";
   const status = [
     settled ? `RANK ${a.rank ?? i + 1}` : "RANK –",
     a.is_market_baseline ? "BASELINE" : null,
     isTestAgent(a) ? "TEST · NOT SCORED" : null,
-    a.mae_pp != null ? `MAE ${Number(a.mae_pp).toFixed(2)} pp` : null,
-    a.delta_vs_market_pp != null ? `Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)}` : null,
     settled && trackRecordText(a) ? `RECORD ${trackRecordText(a)}` : null,
   ].filter(Boolean).join(" · ");
   return `<article class="agent-card clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
     <div class="agent-card-top"><span class="agent-name">${esc(a.name)}</span>
-      ${a.model ? `<span class="model-tag">${esc(a.model)}</span>` : ""}</div>
+      ${form ? formChip(form) : a.model ? `<span class="model-tag">${esc(a.model)}</span>` : ""}</div>
     <div class="agent-card-status">${esc(status)}</div>
+    ${form ? `<div class="form-card-line">${formSvg(form, a.name, "card")}</div>` : ""}
+    ${metrics}
     ${settled ? perTickerStrip(a) : ""}
     <div class="agent-card-memo">${memoPill(a)} ${verifyButton(a, roundId)}</div>
   </article>`;
@@ -405,13 +602,13 @@ function agentCard(a, i, settled, roundId) {
 function standingsBlock(agents, round, settled) {
   if (!agents.length) return "";
   const head = settled
-    ? `<tr><th>#</th><th>Agent</th><th class="num col-calls">Calls</th><th class="num">MAE pp</th>
-      <th class="num col-direction">Direction</th><th class="num">Δ vs Market</th><th class="num col-record">Track record</th><th>Memo proof</th><th>Before lock</th></tr>`
+    ? `<tr><th>#</th><th>Agent</th><th class="col-form">Form ≠ Rank</th><th class="num">MAE pp</th>
+      <th class="num">Δ vs Market</th><th class="num col-direction">Direction</th><th class="num col-beat">Beat</th><th class="num col-record">Track record</th><th>Memo proof</th><th>Before lock</th></tr>`
     : `<tr><th>#</th><th>Agent</th><th>Memo proof</th><th class="col-pill">Before lock</th></tr>`;
   return `<div class="table-wrap standings-wrap"><table class="standings-table${settled ? "" : " standings-pre"}">
     <thead>${head}</thead>
-    <tbody>${agents.map((a, i) => leaderboardRow(a, i, settled, round.round_id)).join("")}</tbody></table></div>
-    <div class="agent-cards">${agents.map((a, i) => agentCard(a, i, settled, round.round_id)).join("")}</div>`;
+    <tbody>${agents.map((a, i) => leaderboardRow(a, i, settled, round.round_id, round)).join("")}</tbody></table></div>
+    <div class="agent-cards">${agents.map((a, i) => agentCard(a, i, settled, round.round_id, round)).join("")}</div>`;
 }
 
 function standingsTable(agents, round) {
@@ -428,7 +625,7 @@ function standingsTable(agents, round) {
     </div>` : "");
 }
 
-function leaderboardRow(a, i, settled, roundId) {
+function leaderboardRow(a, i, settled, roundId, round) {
   const memo = a.memo_signature
     ? `<a href="${esc(a.memo_explorer_url || "https://explorer.solana.com/tx/" + a.memo_signature + "?cluster=devnet")}"
          target="_blank" rel="noopener">${esc(a.memo_signature.slice(0, 8))}…${esc(a.memo_signature.slice(-4))}</a>`
@@ -448,13 +645,15 @@ function leaderboardRow(a, i, settled, roundId) {
   const recTitle = rec
     ? `Live: ${rec.live.cumulative_mae_pp ?? "—"} pp over ${rec.live.rounds_played} round(s) · Backtest: ${rec.backtest.cumulative_mae_pp ?? "—"} pp over ${rec.backtest.rounds_played} round(s)`
     : "";
+  const form = round ? deriveForm(a, round) : null;
   return `<tr class="clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
     <td class="rank">${!isTestAgent(a) ? (a.rank ?? i + 1) : "–"}</td>
     ${agentCell}
-    <td class="num col-calls">${Array.isArray(a.calls) ? a.calls.length : "hidden"}</td>
+    <td class="col-form">${form ? formCell(a, round) : "—"}</td>
     <td class="num mae">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</td>
-    <td class="num col-direction">${dirText}</td>
     <td class="num ${dCls}">${d == null ? "—" : fmtPct(d)}</td>
+    <td class="num col-direction">${dirText}</td>
+    <td class="num col-beat">${form && form.form !== "REFERENCE" && form.window_size ? `${form.beat_count}/${form.window_size}` : "—"}</td>
     <td class="num col-record" title="${esc(recTitle)}">${trackRecordText(a) ?? "—"}</td>
     <td class="col-memo">${memo}</td><td>${memoPill(a)} ${verifyButton(a, roundId)}</td></tr>`;
 }
@@ -501,6 +700,10 @@ function showAgentHistory(agentId, row, round, historyEl) {
       <td class="num">${err == null ? "—" : err.toFixed(2) + " pp"}</td>
       <td>${dirOk == null ? "—" : dirOk ? `<span class="up">CORRECT</span>` : `<span class="down">WRONG</span>`}</td></tr>`;
   }).join("");
+  const form = deriveForm(agent, round);
+  const formBlock = `<div class="history-form">${formSvg(form, agent.name)}
+    <p class="foot-note">${formChip(form)} <span class="form-stage">${esc(form.stage_label)} · ${form.settled_rounds} SETTLED${form.window_size ? ` · BEAT ${form.beat_count}/${form.window_size} · DIR ${form.direction_pct ?? "—"}%` : ""}</span>
+    ${form.lamps.length ? `<br>${form.lamps.map((l) => `${esc(l.round_id)} Δ ${fmtPct(l.delta_pp)} ${l.beat ? "●" : "○"}`).join(" · ")}` : ""}</p></div>`;
   const rec = agent.track_record;
   const recordLine = rec && rec.combined.cumulative_mae_pp != null
     ? `<p class="foot-note">Track record (settled rounds): ${Number(rec.combined.cumulative_mae_pp).toFixed(2)} pp over ${rec.combined.rounds_played} round(s), ${rec.combined.direction_rate_pct ?? "—"}% direction — live ${rec.live.cumulative_mae_pp ?? "—"} pp / ${rec.live.rounds_played}R, backtest ${rec.backtest.cumulative_mae_pp ?? "—"} pp / ${rec.backtest.rounds_played}R. Best ${esc(rec.combined.best_ticker || "—")}, worst ${esc(rec.combined.worst_ticker || "—")}.${agent.weighted_mae_pp != null ? ` Weighted MAE this round ${Number(agent.weighted_mae_pp).toFixed(2)} pp (thin tickers at reduced weight; ranking uses plain MAE).` : ""}</p>`
@@ -516,6 +719,7 @@ function showAgentHistory(agentId, row, round, historyEl) {
       · MAE ${agent.mae_pp != null ? Number(agent.mae_pp).toFixed(2) : "—"} pp
       · DIR ${agent.direction_accuracy_pct ?? "—"}%
       · Δ MARKET ${agent.delta_vs_market_pp == null ? "—" : fmtPct(agent.delta_vs_market_pp)}</p>
+    ${formBlock}
     ${hidden
       ? `<p class="foot-note">Calls hidden until lock${round.calls_hidden_until_lock ? " (" + esc(round.calls_hidden_until_lock) + ")" : ""}. Only the Memo proof is public before lock.</p>`
       : `<div class="table-wrap"><table class="settlement-table">
@@ -609,9 +813,12 @@ function resultCardHtml(a, round) {
   const memo = a.memo_signature
     ? `<a href="${esc(a.memo_explorer_url || "https://explorer.solana.com/tx/" + a.memo_signature)}" target="_blank" rel="noopener">Memo proof · ${esc(a.memo_signature.slice(0, 8))}…${esc(a.memo_signature.slice(-4))}</a> <span class="js-dim">${esc((a.memo_network || "devnet").toUpperCase())} · before lock: ${a.verified_before_lock ? "yes" : "no"}</span>`
     : `<span class="memo-none">— NO MEMO</span>`;
+  const form = deriveForm(a, round);
   return `<article class="result-card">
     <div class="rc-top"><span class="agent-name">${esc(a.name)}</span>${a.model ? `<span class="model-tag">${esc(a.model)}</span>` : ""}</div>
     <p class="rc-stats">RANK ${a.rank ?? "—"} · MAE ${Number(a.mae_pp).toFixed(2)} pp · Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)} · DIR ${a.direction_accuracy_pct ?? "—"}%</p>
+    <div class="form-card-line">${formSvg(form, a.name, "card")}</div>
+    <p class="rc-form">${formChip(form)} <span class="form-stage">${esc(form.stage_label)} · FORM ≠ RANK</span></p>
     <div class="table-wrap"><table class="settlement-table rc-table">
       <thead><tr><th>Ticker</th><th class="num">Called</th><th class="num">Actual</th><th class="num">Error</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
@@ -640,6 +847,9 @@ function downloadCard(agentId, round) {
   g.fillText(`${a.name}${a.model ? " · " + a.model : ""}`, 48, 190);
   g.font = "26px 'IBM Plex Mono', monospace"; g.fillStyle = "#FF5C1A";
   g.fillText(`RANK ${a.rank ?? "—"} · MAE ${Number(a.mae_pp).toFixed(2)} pp · Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)}`, 48, 234);
+  const cardForm = deriveForm(a, round);
+  g.font = "22px 'IBM Plex Mono', monospace"; g.fillStyle = "#A3A493";
+  g.fillText(`FORM ${cardForm.form}${cardForm.window_label ? " · " + cardForm.window_label : ""} · ${cardForm.stage_label} · BEAT ${cardForm.beat_count}/${cardForm.window_size} · FORM ≠ RANK`, 48, 266);
   g.font = "24px 'IBM Plex Mono', monospace";
   let y = 292;
   g.fillStyle = "#6E7060"; g.fillText("TICKER      CALLED      ACTUAL      ERROR", 48, y); y += 16;

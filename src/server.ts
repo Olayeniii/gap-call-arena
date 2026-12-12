@@ -85,6 +85,11 @@ import {
   type TrackRecord,
 } from "./scoring.js";
 import {
+  formLineForAgent,
+  type FormLine,
+  type SettledRoundForForm,
+} from "./form-line.js";
+import {
   THIN_MIN_CANDLES_PER_WINDOW,
   THIN_WEIGHT_HIGH,
   THIN_WEIGHT_LOW,
@@ -174,6 +179,57 @@ export function enrichSettlement(settlement: Settlement): {
       };
     }),
   };
+}
+
+/**
+ * Form-line inputs: settled, non-hidden rounds of ONE scope,
+ * chronological, at-or-before the view round. Settled rounds only —
+ * a hidden round contributes nothing, so no lamp can leak a call.
+ */
+function formRounds(
+  db: Db,
+  scope: "live" | "backtest",
+  upToRoundId: string,
+  hiddenRound: (roundId: string) => boolean,
+): SettledRoundForForm[] {
+  const upTo = findRound(upToRoundId);
+  return db.settlements
+    .filter((s) => s.scope === scope && !hiddenRound(s.round_id))
+    .filter((s) => {
+      const r = findRound(s.round_id);
+      return !upTo || !r || r.lockEpoch <= upTo.lockEpoch;
+    })
+    .sort((a, b) => (findRound(a.round_id)?.lockEpoch ?? 0) - (findRound(b.round_id)?.lockEpoch ?? 0))
+    .map((s) => {
+      const enriched = enrichSettlement(s);
+      return {
+        round_id: s.round_id,
+        scope: s.scope,
+        agents: s.agents.map((a) => ({
+          agent_id: a.agent_id,
+          is_test: a.is_test,
+          excluded_from_scoring: a.excluded_from_scoring,
+          is_market_baseline: a.is_market_baseline,
+          delta_vs_market_pp: a.delta_vs_market_pp,
+          per_ticker: enriched.perAgent.get(a.agent_id)?.per_ticker ?? [],
+        })),
+      };
+    });
+}
+
+/** One agent's form line in a scope, as of a view round. */
+function formFor(
+  db: Db,
+  agentId: string,
+  scope: "live" | "backtest",
+  upToRoundId: string,
+  hiddenRound: (roundId: string) => boolean,
+): FormLine {
+  const agent = findAgent(db, agentId);
+  return formLineForAgent(agentId, formRounds(db, scope, upToRoundId, hiddenRound), {
+    isBaseline: agentId === "market-baseline" || isBaselineAgent(agent),
+    isTest: isTestAgent(agent),
+  });
 }
 
 /** Rolling track records from settled, non-hidden rounds only. */
@@ -732,6 +788,12 @@ export class ArenaService {
               ? null
               : Number((wMae - enriched.marketWeightedMae).toFixed(4)),
           track_record: isTest ? null : (records.get(row.agent_id) ?? null),
+          // The Form Line: settled rounds of this scope only, as of
+          // this round. Form ≠ rank — MAE above stays the ranking.
+          form: formFor(db, row.agent_id, scope, roundId, (rid) => {
+            const r = findRound(rid);
+            return r ? this.callsHidden(r) : false;
+          }),
         };
       });
       return {
@@ -789,6 +851,12 @@ export class ArenaService {
         label: isTest ? "TEST" : null,
         excluded_from_scoring: isTest,
         rank: null,
+        // Settled rounds only — DARK until the first settlement in
+        // scope. Nothing here derives from this round's hidden calls.
+        form: formFor(db, sub.agent_id, scope, roundId, (rid) => {
+          const r = findRound(rid);
+          return r ? this.callsHidden(r) : false;
+        }),
       };
     });
     fullRows.sort((a, b) => Number(a.is_test) - Number(b.is_test));
@@ -816,6 +884,7 @@ export class ArenaService {
           label: r.label,
           excluded_from_scoring: r.excluded_from_scoring,
           rank: null,
+          form: r.form,
         }))
       : fullRows;
     return {
@@ -922,6 +991,11 @@ export class ArenaService {
               : Number((wMae - enriched.marketWeightedMae).toFixed(4)),
           per_ticker: detail?.per_ticker ?? [],
           rank: row.rank,
+          // Form as of this settled round (settled rounds only).
+          form: formFor(db, agentId, st.scope, st.round_id, (rid) => {
+            const r = findRound(rid);
+            return r ? this.callsHidden(r) : false;
+          }),
         };
       })
       .filter((a): a is NonNullable<typeof a> => a !== undefined);
@@ -943,6 +1017,24 @@ export class ArenaService {
             const r = findRound(rid);
             return r ? this.callsHidden(r) : false;
           }).get(agentId) ?? null),
+      // The Form Line per scope — settled rounds only, so a hidden
+      // round contributes nothing. Backtest never counts toward live.
+      form_line: {
+        live: formFor(db, agentId, "live", LIVE_ROUND.roundId, (rid) => {
+          const r = findRound(rid);
+          return r ? this.callsHidden(r) : false;
+        }),
+        backtest: formFor(
+          db,
+          agentId,
+          "backtest",
+          BACKTEST_ROUNDS[0].roundId,
+          (rid) => {
+            const r = findRound(rid);
+            return r ? this.callsHidden(r) : false;
+          },
+        ),
+      },
       submissions,
       settlements,
       data_by: DATA_BY,
