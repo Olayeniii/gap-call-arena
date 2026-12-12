@@ -286,17 +286,17 @@ export function canonicalHashSafe(calls: CallInput[]): string {
 }
 
 /**
- * Pre-flag live records (registered 2026-12-11, before role flags
- * existed). Backfilled once by normalizeAgentFlags; after that the flag
+ * Pre-flag live records (registered before role flags existed).
+ * Backfilled once by normalizeAgentFlags; after that the flag
  * on the record is the source of truth.
  */
 export const LEGACY_MARKET_AGENT_IDS = new Set(["agent_4893e420", "seed-market"]);
 export const LEGACY_TEST_AGENT_IDS = new Set(["agent_346f669a"]);
 /**
  * The live LLM Scout agent. It was first seeded as a rules-based stub
- * (labelled as such, memo 3vGTF8LT...); on 2026-12-11 a real LLM
- * (Ember) read get_round, reasoned, and resubmitted through the MCP
- * tools (memo 4SWKSJTH...), superseding the stub call. The record is
+ * (labelled as such); a real LLM (Ember) then read get_round,
+ * reasoned, and resubmitted through the MCP tools, superseding the
+ * stub call. The record is
  * renamed so the board never implies the stub was a model, and never
  * implies the real call was a stub. Backtest rows keep the stub label:
  * those were rules, honestly.
@@ -304,7 +304,7 @@ export const LEGACY_TEST_AGENT_IDS = new Set(["agent_346f669a"]);
 export const REAL_LLM_AGENT_ID = "agent_2b431bbf";
 export const REAL_LLM_NAME = "LLM Scout (Ember, real LLM)";
 export const REAL_LLM_STRATEGY =
-  "Real LLM agent (Ember): reads get_round, reasons over reference vs weekend prices, submits via MCP. Reasoning in LLM-CALL-2026-12-11.md.";
+  "Real LLM agent (Ember): reads get_round, reasons over reference vs weekend prices, submits via MCP.";
 
 /**
  * Fill in missing role flags on legacy agent records (in place).

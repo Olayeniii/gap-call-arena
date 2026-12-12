@@ -1,16 +1,12 @@
 /**
  * Gap Call Arena — server signer for Memo transactions.
  *
- * The server pays the 5,000-lamport Memo fee from ONE devnet keypair.
- * That keypair is generated locally only (scripts/memo-proof.ts), never
- * committed, never in the repo, never in chat. Default location is
- * ~/.config/gap-call-arena/devnet-keypair.json (Builder B's funded
- * keypair, public key 7VWH53XSEoFUxSj53Jjo3z3L4MyFFwji1AD9ny6wAxia —
- * see PROOF-MEMO.md). Override with SOLANA_KEYPAIR_PATH (or
- * KEYPAIR_PATH, same as memo-proof.ts).
- *
- * The path is refused when it lands inside the repo — the same guard
- * as scripts/memo-proof.ts.
+ * The server pays the 5,000-lamport Memo fee from one signer keypair.
+ * The keypair is generated locally only and stored outside the repo
+ * (default ~/.config/gap-call-arena/devnet-keypair.json); it is never
+ * committed. Override with SOLANA_KEYPAIR_PATH (or KEYPAIR_PATH).
+ * A keypair path inside the repo is refused. See PROOF-MEMO.md for
+ * the on-chain proof record.
  */
 
 import { existsSync, readFileSync } from "node:fs";

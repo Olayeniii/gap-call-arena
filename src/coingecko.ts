@@ -2,33 +2,32 @@
  * Gap Call Arena — CoinGecko client.
  *
  * Primary settlement source: GeckoTerminal OHLCV (CoinGecko Onchain),
- * keyless, proven live 2026-12-10 (HOUR0 §2–3). This is the same
- * CoinGecko Onchain data as the pro onchain endpoints, fetched without
- * a key. Every price on the leaderboard is labelled GeckoTerminal /
- * CoinGecko Onchain unless the pro path below is proven.
+ * keyless. This is the same CoinGecko Onchain data as the pro onchain
+ * endpoints, fetched without a key. Every price on the leaderboard is
+ * labelled GeckoTerminal / CoinGecko Onchain unless the pro path
+ * below served it.
  *
  * Pro onchain endpoints (`/api/v3/onchain/...` on pro-api.coingecko.com)
- * return 401 without a key (verified live 2026-12-10, HOUR0 §3). If
- * COINGECKO_API_KEY is set in the server environment, OHLCV reads use
- * pro-api with the `x-cg-pro-api-key` header as the primary source.
- * The key test returned 200s on 2026-12-11 (search, token, OHLCV
- * minute — timeframe in the path, /ohlcv/minute). If a pro read fails
+ * return 401 without a key. If COINGECKO_API_KEY is set in the server
+ * environment, OHLCV reads use pro-api with the `x-cg-pro-api-key`
+ * header as the primary source (timeframe in the path, /ohlcv/minute).
+ * If a pro read fails
  * after its retries, the client logs the fallback loudly and retries
  * the same window on keyless GeckoTerminal. Every result carries the
  * source that actually served it; pro data is claimed only when a pro
  * response was actually fetched.
  *
- * Keyless public endpoints also used (proven 200, 2026-12-10):
+ * Keyless public endpoints also used:
  * - GET /api/v3/simple/price — current price checks.
- * - GET /api/v3/rwas/markets — tokenized-market data. NOTE, verified
- *   2026-12-10: this endpoint returns TOKENIZED prices only
+ * - GET /api/v3/rwas/markets — tokenized-market data. NOTE: this
+ *   endpoint returns TOKENIZED prices only
  *   (tokenized_market_data.current_price). It has NO underlying
  *   (real-stock) price field, so it cannot supply the token-vs-underlying
  *   column — see src/underlying.ts for the source that actually can.
  * - GET /api/v3/rwas/issuers/xstocks-ecosystem — issuer / mint resolution.
  *
- * Rate limits are real: GeckoTerminal 429'd a 10-request parallel burst
- * on 2026-12-10. All requests go through a serial throttle (≥1.5 s
+ * Rate limits are real: GeckoTerminal 429s parallel bursts. All
+ * requests go through a serial throttle (≥1.5 s
  * between GeckoTerminal calls, ≥1 s between CoinGecko public calls)
  * and retry 429/5xx with backoff. Do not parallelise these calls.
  */
@@ -78,9 +77,9 @@ export class Throttle {
   }
 }
 
-// GeckoTerminal's free limit is ~30 calls/min and Vercel egress IPs are
-// shared, so stay under it: >=2.1 s between calls (~28/min). A live
-// force-dry-run hit HTTP 429 on 2026-12-12 at the old 1.1 s gap.
+// GeckoTerminal's free limit is ~30 calls/min and server egress IPs
+// are shared, so stay under it: >=2.1 s between calls (~28/min);
+// a 1.1 s gap hit HTTP 429 in live runs.
 const geckoTerminalThrottle = new Throttle(2100);
 const coingeckoPublicThrottle = new Throttle(1000);
 
@@ -186,7 +185,7 @@ async function getOhlcvMinutePro(
   limit: number,
   key: string,
 ): Promise<OhlcvResult> {
-  // Exact pro path verified live 2026-12-11 (HTTP 200): timeframe in
+  // Exact pro path (HTTP 200): timeframe in
   // the path, aggregate/limit as query params. CoinGecko's onchain
   // OHLCV docs also define before_timestamp (page backward from a
   // candle) and currency=usd (volume in USD, matching VWAP semantics).
@@ -314,7 +313,7 @@ export interface RwasMarketEntry {
 }
 
 /**
- * Keyless /rwas/markets (proven 200, 2026-12-10). Returns tokenized
+ * Keyless /rwas/markets. Returns tokenized
  * market data only — there is no underlying-price field in this
  * response, so do not use it as the underlying source. It is used for
  * token-price cross-checks and issuer context.

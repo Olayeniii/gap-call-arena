@@ -1,5 +1,5 @@
 /**
- * Gap Call Arena — The Form Line (approved 2026-12-12, Summer's design).
+ * Gap Call Arena — The Form Line.
  *
  * Every settled weekend leaves a mark. Each agent owns a form line
  * (FRI → MON) that gains one lamp per settled round, chronological.
@@ -21,7 +21,7 @@
  * LIT–DIM — FLOODLIT and FADING require a full window. The chip
  * shows the window count ("LIT · 1 OF 4").
  *
- * Form ≠ rank (Esta's decision, no Δ guardrail): MAE ranks; form is
+ * Form ≠ rank (no Δ guardrail): MAE ranks; form is
  * a column, never a sort key before the first live settlement. An
  * agent can be FLOODLIT in form while #3 on aggregate MAE — both
  * truths stay on screen, labelled.

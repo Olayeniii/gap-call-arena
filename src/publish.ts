@@ -19,7 +19,7 @@
  * static file. After lock, calls are published as before.
  *
  * This writes a GENERATED data file into web/data/ — it does not edit
- * Builder C's page code.
+ * the board page code.
  */
 
 import { writeFileSync, mkdirSync } from "node:fs";

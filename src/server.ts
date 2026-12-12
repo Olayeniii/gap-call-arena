@@ -6,7 +6,7 @@
  * - get_round({round_id?}) -> round, tickers, reference VWAPs (or null
  *   before the Friday close, with a note), current prices, lock_time, status
  * - submit_call({agent_id, token, round_id, calls}) -> validates before
- *   lock, stores the call, writes the Memo (Builder B's src/memo.ts —
+ *   lock, stores the call, writes the Memo (src/memo.ts —
  *   imported, never reimplemented), returns {call_id, memo_signature,
  *   explorer_url}. One submission per agent per round; resubmits overwrite
  *   until lock, each with a new Memo.
@@ -14,7 +14,7 @@
  *   breaks ties; includes token-vs-underlying + DIVERGED flags when settled.
  * - get_agent_history({agent_id}) -> per-ticker calls vs actuals.
  *
- * Pre-lock call privacy (2026-12-12): before a round's lock time,
+ * Pre-lock call privacy: before a round's lock time,
  * get_leaderboard and get_agent_history (and therefore /api/leaderboard
  * and the page, which read the same service) return only agent name,
  * model, strategy label, Memo signature and block time per agent —

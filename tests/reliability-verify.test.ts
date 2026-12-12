@@ -1,5 +1,5 @@
 /**
- * Judge-proofing (2026-12-12): get_round must never hang on a slow
+ * Reliability: get_round must never hang on a slow
  * price fetch (stale-while-revalidate, hard budget, stale labelled),
  * reference VWAPs fill per ticker, and one-click verify recomputes
  * the call hash against the on-chain Memo without leaking pre-lock

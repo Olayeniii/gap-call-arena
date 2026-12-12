@@ -1,4 +1,4 @@
-// Gap Call Arena — Floodlit Scoreboard (see DESIGN-SYSTEM.md).
+// Gap Call Arena — Broadsheet Light board.
 // Data contract: the live round is fetched from /api/leaderboard?scope=live
 // (same origin) so new submissions show without a redeploy;
 // web/data/leaderboard.json (sample:false) is the fallback and carries
@@ -486,7 +486,7 @@ function trackRecordText(a) {
   return `${Number(rec.cumulative_mae_pp).toFixed(2)} pp · ${rec.rounds_played}R`;
 }
 
-// ---- The Form Line (Summer's design, approved 2026-12-12) ----
+// ---- The Form Line ----
 // Length is evidence, light is form. One lamp per settled round:
 // filled = beat Market (Δ < 0), hollow = did not. Lamp height
 // encodes Δ vs Market (centre = 0, clamped ±2.5 pp) — no decorative

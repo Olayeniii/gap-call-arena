@@ -36,8 +36,8 @@
  * is dropped: the whole legacy DB is carried over entity by entity.
  *
  * Remaining consistency limits, stated plainly:
- * - Blob list/read is eventually consistent (~30s observed live
- *   2026-12-11): a just-written entity may not appear in another
+ * - Blob list/read is eventually consistent (~30s observed): a
+ *   just-written entity may not appear in another
  *   instance's list immediately. A warm instance unions its last-known
  *   snapshot, so it always sees its own writes; other instances catch
  *   up when the list does. Nothing is lost — visibility lags.
@@ -193,7 +193,7 @@ export function initialDbFromLeaderboard(
 
 /**
  * Union-merge two DB snapshots. Blob reads are eventually consistent
- * (verified live 2026-12-11: a submission took ~30s to appear), so a
+ * (a submission can take ~30s to appear), so a
  * stale download must never erase submissions a warm instance already
  * has in /tmp. Agents/submissions/settlements/rounds merge by id.
  */

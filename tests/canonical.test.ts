@@ -1,5 +1,5 @@
 /**
- * Tests: Memo hash canonicalisation (Builder B's src/memo.ts).
+ * Tests: Memo hash canonicalisation (src/memo.ts).
  * The known vector comes from the live Memo proof (PROOF-MEMO.md):
  * calls [{predicted_pct:-1.5,ticker:"NVDAx"},{predicted_pct:2,ticker:"TSLAx"},
  *        {predicted_pct:0.3,ticker:"SPYx"}]

@@ -20,7 +20,6 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "memo-proof": "tsx scripts/memo-proof.ts",
     "start": "node dist/src/index.js",
     "start:http": "node dist/src/index.js --http",
     "dev": "tsx src/index.ts",
@@ -29,7 +28,6 @@
     "settle:live": "tsx scripts/settle-live.ts",
     "backfill": "tsx scripts/backfill.ts",
     "seed": "tsx scripts/seed-agents.ts",
-    "prove-tools": "tsx scripts/prove-tools.ts",
     "sync-web": "tsx scripts/sync-web-leaderboard.ts",
     "reseed-market": "tsx scripts/reseed-market.ts",
     "seed:storage": "tsx scripts/seed-storage.ts"

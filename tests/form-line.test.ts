@@ -1,5 +1,5 @@
 /**
- * Tests: The Form Line (approved 2026-12-12).
+ * Tests: The Form Line.
  * - pure formState boundaries (75/55, 50/50, 25/45) + provisional cap
  * - length stages DARK → LONG RECORD
  * - lamp height encodes Δ, clamped ±2.5 pp
@@ -77,7 +77,7 @@ describe("length stages + lamp height", () => {
 });
 
 // Real backtest record, chronological Δ vs Market (16 Nov → 7 Dec),
-// verified against stored settlements 2026-12-12.
+// verified against stored settlements.
 const ROUNDS = ["2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"];
 const DELTAS: Record<string, number[]> = {
   "mean-reversion": [0.8629, -3.2925, -0.2976, 1.1795],

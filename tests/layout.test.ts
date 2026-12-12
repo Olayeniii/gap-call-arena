@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Page hierarchy (Esta, 2026-12-12): three volumes — loud thesis + board,
+// Page hierarchy: three volumes — loud thesis + board,
 // quiet one-line proof, rail = timeline + join only, reference below the
 // fold in fixed order. Demote, don't delete.
 const html = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
@@ -60,7 +60,7 @@ describe("page hierarchy", () => {
   it("VERIFY is impossible to miss: roster host, loading panel, scroll, HIDE VERDICT", () => {
     const css = readFileSync(new URL("../web/style.css", import.meta.url), "utf8");
     // The live roster rows are .roster-row divs; the verify host lookup
-    // must cover them or the verdict never inserts (Esta, 2026-12-12).
+    // must cover them or the verdict never inserts.
     expect(js).toContain('btn.closest("tr, .agent-card, .roster-row")');
     expect(js).toContain("VERIFYING…");
     expect(js).toContain("HIDE VERDICT");

@@ -1,5 +1,5 @@
 /**
- * Tests for the 2026-12-12 backend fixes:
+ * Backend regression tests:
  *  1. Market is_market_baseline durable flag (registration + legacy upgrade).
  *  2. Common scored set (every scored agent called ∩ floor-eligible);
  *     Proof Agent labelled TEST and excluded from scoring/ranking.

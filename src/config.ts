@@ -1,7 +1,7 @@
 /**
  * Gap Call Arena — static configuration.
  *
- * Mints and pools verified in HOUR0.md §1–2 (multiple independent sources,
+ * Mints and pools verified across multiple independent sources (
  * shared mint authority 7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj).
  * Never match on ticker alone — at least 14 other tokens use the NVDAx
  * ticker on Solana. The mint address is the only reliable identifier.

@@ -1,18 +1,16 @@
 /**
  * Gap Call Arena — underlying (real-stock) prices.
  *
- * CORRECTION TO THE BUILD SPEC, verified live 2026-12-10: the spec says
- * the underlying gap comes from CoinGecko `/rwas/markets` (keyless).
- * That endpoint was fetched and inspected the same day — its entries
- * carry ONLY tokenized prices (`tokenized_market_data.current_price`,
- * e.g. Nvidia 126.68, which is the token price, not the stock price).
- * There is no underlying-price field anywhere in `/rwas/markets` or in
- * `/rwas/issuers/xstocks-ecosystem`. The spec's named source cannot
- * supply this column, for live rounds or backtests.
+ * The underlying gap does not come from CoinGecko: `/rwas/markets`
+ * entries carry ONLY tokenized prices
+ * (`tokenized_market_data.current_price` — the token price, not the
+ * stock price), and there is no underlying-price field anywhere in
+ * `/rwas/markets` or `/rwas/issuers/xstocks-ecosystem`. That source
+ * cannot supply this column, for live rounds or backtests.
  *
  * The column is therefore sourced from Yahoo Finance's keyless chart
- * API (`query1.finance.yahoo.com/v8/finance/chart/{SYMBOL}`), proven
- * live 2026-12-10 for NVDA, TSLA, SPY, AAPL and MSFT 1-minute bars.
+ * API (`query1.finance.yahoo.com/v8/finance/chart/{SYMBOL}`), which
+ * serves 1-minute bars for NVDA, TSLA, SPY, AAPL and MSFT.
  * The source is labelled honestly wherever it appears
  * (`underlying_source: "Yahoo Finance"`); token prices stay
  * `data_by: "CoinGecko API"`. The underlying column is a check, not
