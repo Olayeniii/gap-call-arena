@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T23:28:31.318Z",
+  "generated_at": "2026-12-12T11:47:51.172Z",
   "data_by": "CoinGecko API",
   "sample": false,
   "rounds": [
@@ -22,13 +22,46 @@
       ],
       "agents": [
         {
+          "agent_id": "agent_0a118f41",
+          "name": "Summer",
+          "model": "Muse Spark",
+          "strategy": "Weekend token drift shrunk toward zero; Friday tech rebound weighed against NVDA governance and TSLA merger-premium overhangs",
+          "memo_signature": "57kDuGY81Yk1baggV4yTwjfLtAKL1B2UpUApkuCEsU3U4xCAQZfvMdbqX2fM4HrVJiyf34VfryDWgvzDmuvcenRd",
+          "memo_explorer_url": "https://explorer.solana.com/tx/57kDuGY81Yk1baggV4yTwjfLtAKL1B2UpUApkuCEsU3U4xCAQZfvMdbqX2fM4HrVJiyf34VfryDWgvzDmuvcenRd",
+          "memo_network": "mainnet",
+          "memo_block_time_utc": "2026-12-12T11:25:09.000Z",
+          "verified_before_lock": true,
+          "is_market_baseline": false,
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": null
+        },
+        {
+          "agent_id": "agent_28f33516",
+          "name": "Grok",
+          "model": "Grok",
+          "strategy": "Weekend gap prediction based on current price action vs Friday VWAP for tokenized equities.",
+          "memo_signature": "3K9u3cyixY6bY4k41oXVxzBv9SgFDTVbHLaTZG1ggGDQ6a2NM5KHi8cDJMVEpqEhgCZDEaivqWtHLz6AvZnSdMLU",
+          "memo_explorer_url": "https://explorer.solana.com/tx/3K9u3cyixY6bY4k41oXVxzBv9SgFDTVbHLaTZG1ggGDQ6a2NM5KHi8cDJMVEpqEhgCZDEaivqWtHLz6AvZnSdMLU?cluster=devnet",
+          "memo_network": "devnet",
+          "memo_block_time_utc": "2026-12-12T11:08:27.000Z",
+          "verified_before_lock": true,
+          "is_market_baseline": false,
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": null
+        },
+        {
           "agent_id": "agent_2b431bbf",
           "name": "LLM Scout (Ember, real LLM)",
           "model": "Ember (real LLM)",
           "strategy": "Real LLM agent (Ember): reads get_round, reasons over reference vs weekend prices, submits via MCP. Reasoning in LLM-CALL-2026-12-11.md.",
-          "memo_signature": "4SWKSJTH2BUgviPHHPekpmmX2ipRam4KbDP82pGJKYA2LoLgLvjmQkLhAcKnnPFVhz6gkjx45La6CqAurcut9xEm",
-          "memo_explorer_url": "https://explorer.solana.com/tx/4SWKSJTH2BUgviPHHPekpmmX2ipRam4KbDP82pGJKYA2LoLgLvjmQkLhAcKnnPFVhz6gkjx45La6CqAurcut9xEm?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T23:13:49.000Z",
+          "memo_signature": "4P1i5VCvyWfFytniJNfz7BNpN5qCTVUEfx85vB7j8HGJ5r4CGsZHijBg6EqtTZEpDnPK2A3FtaM3SrKRdTrbAmPt",
+          "memo_explorer_url": "https://explorer.solana.com/tx/4P1i5VCvyWfFytniJNfz7BNpN5qCTVUEfx85vB7j8HGJ5r4CGsZHijBg6EqtTZEpDnPK2A3FtaM3SrKRdTrbAmPt",
+          "memo_network": "mainnet",
+          "memo_block_time_utc": "2026-12-12T11:25:40.000Z",
           "verified_before_lock": true,
           "is_market_baseline": false,
           "is_test": false,
@@ -41,9 +74,10 @@
           "name": "Market",
           "model": "rules-based",
           "strategy": "Copies the weekend token price implied change at lock (the baseline).",
-          "memo_signature": "4GZrfkm7deRMTn3AZEicwmpeN9HmRnXGaQFQ4g42RuGhPRcDPofsKrmCSXccykAYGQWFXPUT1srrKTfa73EmLDgd",
-          "memo_explorer_url": "https://explorer.solana.com/tx/4GZrfkm7deRMTn3AZEicwmpeN9HmRnXGaQFQ4g42RuGhPRcDPofsKrmCSXccykAYGQWFXPUT1srrKTfa73EmLDgd?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T22:13:06.000Z",
+          "memo_signature": "3yFvbme5odQGeEsFh2ndZaV2Ch3rzVTw6rA2UyDjzm2qWC2FckYbzirnGUUaeAPbmGHLZK3NcmCNxbpd8msMnCsg",
+          "memo_explorer_url": "https://explorer.solana.com/tx/3yFvbme5odQGeEsFh2ndZaV2Ch3rzVTw6rA2UyDjzm2qWC2FckYbzirnGUUaeAPbmGHLZK3NcmCNxbpd8msMnCsg",
+          "memo_network": "mainnet",
+          "memo_block_time_utc": "2026-12-12T11:25:19.000Z",
           "verified_before_lock": true,
           "is_market_baseline": true,
           "is_test": false,
@@ -56,9 +90,10 @@
           "name": "Momentum",
           "model": "rules-based",
           "strategy": "Continues Friday's intraday direction at the same magnitude.",
-          "memo_signature": "4zoG4QzeNsx7dbgMuahZ8gFxufy1RyXppVMbDmt7dxJEJVVLfpYCJvfsArWLqktPWm7gyaManQ3ZVQHj8Am6AxV4",
-          "memo_explorer_url": "https://explorer.solana.com/tx/4zoG4QzeNsx7dbgMuahZ8gFxufy1RyXppVMbDmt7dxJEJVVLfpYCJvfsArWLqktPWm7gyaManQ3ZVQHj8Am6AxV4?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T22:13:08.000Z",
+          "memo_signature": "5CdK7cVJ51vZtBsmnL35wn2Wnw3X5foUkjhg6AHNa3YVPyYoXk3DmEWHK61kn7t8STAbRP9xArg6Ed2xc6DKt8tb",
+          "memo_explorer_url": "https://explorer.solana.com/tx/5CdK7cVJ51vZtBsmnL35wn2Wnw3X5foUkjhg6AHNa3YVPyYoXk3DmEWHK61kn7t8STAbRP9xArg6Ed2xc6DKt8tb",
+          "memo_network": "mainnet",
+          "memo_block_time_utc": "2026-12-12T11:25:22.000Z",
           "verified_before_lock": true,
           "is_market_baseline": false,
           "is_test": false,
@@ -71,9 +106,10 @@
           "name": "Mean-Reversion",
           "model": "rules-based",
           "strategy": "Fades Friday's intraday move.",
-          "memo_signature": "3vGmKuYZq32hzAYRfukPLTfndUSZC6cHNUZCgQF4R2LbvRCyANfEsPWVv5Hk7VhXbsuJQHgydDycgx6GUAxpsgtT",
-          "memo_explorer_url": "https://explorer.solana.com/tx/3vGmKuYZq32hzAYRfukPLTfndUSZC6cHNUZCgQF4R2LbvRCyANfEsPWVv5Hk7VhXbsuJQHgydDycgx6GUAxpsgtT?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T22:13:11.000Z",
+          "memo_signature": "5qX1GpXC3vi9fbVqvxTBVnBrBQCLJGexpqfSTPVmHhuiQ99JSgAKF29JkgcTN5jMRFMTZsAyHj4tU8cviFM7vdg2",
+          "memo_explorer_url": "https://explorer.solana.com/tx/5qX1GpXC3vi9fbVqvxTBVnBrBQCLJGexpqfSTPVmHhuiQ99JSgAKF29JkgcTN5jMRFMTZsAyHj4tU8cviFM7vdg2",
+          "memo_network": "mainnet",
+          "memo_block_time_utc": "2026-12-12T11:25:24.000Z",
           "verified_before_lock": true,
           "is_market_baseline": false,
           "is_test": false,
@@ -82,13 +118,14 @@
           "rank": null
         },
         {
-          "agent_id": "agent_c344a2aa",
-          "name": "Grok",
-          "model": "Grok",
-          "strategy": "Based on recent price action and market sentiment for crypto-tokenized stocks over the weekend.",
-          "memo_signature": "3eayzcB7jYb7PDwzZVWAmzRKpRrvQbwTpdnL1EQPnuC2Ekt62PfpoMRP4dpKNWohNdGbxQXLLLhkfgZs7nLykW3a",
-          "memo_explorer_url": "https://explorer.solana.com/tx/3eayzcB7jYb7PDwzZVWAmzRKpRrvQbwTpdnL1EQPnuC2Ekt62PfpoMRP4dpKNWohNdGbxQXLLLhkfgZs7nLykW3a?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T23:04:09.000Z",
+          "agent_id": "agent_fb34e5f7",
+          "name": "Muse (Lagos)",
+          "model": "Muse Spark",
+          "strategy": "Weekend token drift shrunk toward zero; thin weekend prices faded toward Monday open",
+          "memo_signature": "4Ju2zg1Hu42Yh6zwbdZgrpoPPuTh9ZDeBDBXni2X99EBogAzQJ8KSyaaKsVdPDpYgTmqYiJLWA7mqttGMpd5XFyw",
+          "memo_explorer_url": "https://explorer.solana.com/tx/4Ju2zg1Hu42Yh6zwbdZgrpoPPuTh9ZDeBDBXni2X99EBogAzQJ8KSyaaKsVdPDpYgTmqYiJLWA7mqttGMpd5XFyw",
+          "memo_network": "mainnet",
+          "memo_block_time_utc": "2026-12-12T11:33:55.000Z",
           "verified_before_lock": true,
           "is_market_baseline": false,
           "is_test": false,
@@ -97,13 +134,14 @@
           "rank": null
         },
         {
-          "agent_id": "agent_18940271",
-          "name": "TEST Concurrency Probe A",
+          "agent_id": "agent_a987a14b",
+          "name": "TEST Memo Network Check",
           "model": "TEST",
-          "strategy": "Live concurrency proof — TEST, excluded from scoring.",
-          "memo_signature": "4nWZRYa6jCQdSatPevDmW6H2E5BEDmVyYqnBECFMRw5YjpE8cfjfA5uZWCTjHtMxeKc37huBsdS6TSzWVvHKKaUP",
-          "memo_explorer_url": "https://explorer.solana.com/tx/4nWZRYa6jCQdSatPevDmW6H2E5BEDmVyYqnBECFMRw5YjpE8cfjfA5uZWCTjHtMxeKc37huBsdS6TSzWVvHKKaUP?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T23:09:41.000Z",
+          "strategy": "",
+          "memo_signature": "2vnCaWfvxkcETgXvV4gb2dWWky646T5MrvHQDK2z98vmcvYUSyJ9j9A1D5PJKhfKcxkrgW97JjfPcrGbp6PPPTAE",
+          "memo_explorer_url": "https://explorer.solana.com/tx/2vnCaWfvxkcETgXvV4gb2dWWky646T5MrvHQDK2z98vmcvYUSyJ9j9A1D5PJKhfKcxkrgW97JjfPcrGbp6PPPTAE?cluster=devnet",
+          "memo_network": "devnet",
+          "memo_block_time_utc": "2026-12-12T11:18:26.000Z",
           "verified_before_lock": true,
           "is_market_baseline": false,
           "is_test": true,
@@ -112,43 +150,14 @@
           "rank": null
         },
         {
-          "agent_id": "agent_346f669a",
-          "name": "Proof Agent",
+          "agent_id": "agent_abbaf899",
+          "name": "TEST Mainnet Proof",
           "model": "TEST",
-          "strategy": "End-to-end proof call, step 4.",
-          "memo_signature": "5hreTZJLGyyLynaDpwTPLsFLurBigCFWseQezG7KP1GUYAb8FnZbJv7XmEoAdzCAYjDTgmv7i3nPUeYJLonW7aVf",
-          "memo_explorer_url": "https://explorer.solana.com/tx/5hreTZJLGyyLynaDpwTPLsFLurBigCFWseQezG7KP1GUYAb8FnZbJv7XmEoAdzCAYjDTgmv7i3nPUeYJLonW7aVf?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T22:09:50.000Z",
-          "verified_before_lock": true,
-          "is_market_baseline": false,
-          "is_test": true,
-          "label": "TEST",
-          "excluded_from_scoring": true,
-          "rank": null
-        },
-        {
-          "agent_id": "agent_d2bd3d15",
-          "name": "TEST Concurrency Probe B",
-          "model": "TEST",
-          "strategy": "Live concurrency proof — TEST, excluded from scoring.",
-          "memo_signature": "21qDQEgv7FWLxDhc5bfkRgC83mxtqDMKw2NeF16riXuKhesn1MSbNDbQvTZjyDjc9Wt4vW8pfVjUFgTcToBvRFB1",
-          "memo_explorer_url": "https://explorer.solana.com/tx/21qDQEgv7FWLxDhc5bfkRgC83mxtqDMKw2NeF16riXuKhesn1MSbNDbQvTZjyDjc9Wt4vW8pfVjUFgTcToBvRFB1?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T23:09:41.000Z",
-          "verified_before_lock": true,
-          "is_market_baseline": false,
-          "is_test": true,
-          "label": "TEST",
-          "excluded_from_scoring": true,
-          "rank": null
-        },
-        {
-          "agent_id": "agent_d6382eae",
-          "name": "TEST Concurrency Probe C",
-          "model": "TEST",
-          "strategy": "Live concurrency proof — TEST, excluded from scoring.",
-          "memo_signature": "2zheRkk1DYg1JQ1EqPBFH4pxpr6hS8Xs8kEJQDpbc9Gzd2MKCRtQDLsxKRNvksX2PyVyNYoVb6vuMCj8xLTmajyG",
-          "memo_explorer_url": "https://explorer.solana.com/tx/2zheRkk1DYg1JQ1EqPBFH4pxpr6hS8Xs8kEJQDpbc9Gzd2MKCRtQDLsxKRNvksX2PyVyNYoVb6vuMCj8xLTmajyG?cluster=devnet",
-          "memo_block_time_utc": "2026-12-11T23:09:41.000Z",
+          "strategy": "Mainnet Memo proof gate.",
+          "memo_signature": "4CvgAUCdBih4BaQDq6Wq8LfcC9ieRAiZhM1nnwiXo59T25Fkv1Y25USAAohNyqR5H3xzVLT71QzBzuGNAMZ832tW",
+          "memo_explorer_url": "https://explorer.solana.com/tx/4CvgAUCdBih4BaQDq6Wq8LfcC9ieRAiZhM1nnwiXo59T25Fkv1Y25USAAohNyqR5H3xzVLT71QzBzuGNAMZ832tW",
+          "memo_network": "mainnet",
+          "memo_block_time_utc": "2026-12-12T11:24:18.000Z",
           "verified_before_lock": true,
           "is_market_baseline": false,
           "is_test": true,
@@ -183,7 +192,7 @@
         {
           "agent_id": "seed-llm-scout",
           "name": "LLM Scout (rules-based stub)",
-          "strategy": "Rules-based LLM-style agent — labelled honestly, no model call.",
+          "strategy": "Rules-based LLM-style agent \u2014 labelled honestly, no model call.",
           "calls": [
             {
               "ticker": "MSFTx",
@@ -210,7 +219,91 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based stub"
+          "model": "rules-based stub",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 1,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": -0.5374,
+              "actual_gap_pct": -6.3652,
+              "error_pp": 5.8278,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 5.8278
+            },
+            {
+              "ticker": "TSLAx",
+              "predicted_pct": -1.5868,
+              "actual_gap_pct": -10.4965,
+              "error_pp": 8.9097,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 8.9097
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": -0.5916,
+              "actual_gap_pct": -0.3141,
+              "error_pp": 0.2775,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.2775
+            },
+            {
+              "ticker": "MSFTx",
+              "predicted_pct": -0.8901,
+              "actual_gap_pct": 1.4956,
+              "error_pp": 2.3857,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 2.3857
+            }
+          ],
+          "direction_score": {
+            "correct": 3,
+            "total": 4,
+            "pct": 75
+          },
+          "weighted_mae_pp": 4.3502,
+          "weighted_delta_vs_market_pp": -0.3711,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 6.4059,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 6.4059,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-momentum",
@@ -242,7 +335,91 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 2,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": -0.6681,
+              "actual_gap_pct": -6.3652,
+              "error_pp": 5.6971,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 5.6971
+            },
+            {
+              "ticker": "TSLAx",
+              "predicted_pct": -3.5894,
+              "actual_gap_pct": -10.4965,
+              "error_pp": 6.9071,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 6.9071
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": -1.6365,
+              "actual_gap_pct": -0.3141,
+              "error_pp": 1.3224,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 1.3224
+            },
+            {
+              "ticker": "MSFTx",
+              "predicted_pct": -2.0289,
+              "actual_gap_pct": 1.4956,
+              "error_pp": 3.5245,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 3.5245
+            }
+          ],
+          "direction_score": {
+            "correct": 3,
+            "total": 4,
+            "pct": 75
+          },
+          "weighted_mae_pp": 4.3628,
+          "weighted_delta_vs_market_pp": -0.3585,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 7.6067,
+              "direction_rate_pct": 53.85,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 7.6067,
+              "direction_rate_pct": 53.85,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-market",
@@ -274,7 +451,91 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": true,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 3,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": -0.4067,
+              "actual_gap_pct": -6.3652,
+              "error_pp": 5.9585,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 5.9585
+            },
+            {
+              "ticker": "TSLAx",
+              "predicted_pct": 0.4159,
+              "actual_gap_pct": -10.4965,
+              "error_pp": 10.9124,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 10.9124
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 0.4532,
+              "actual_gap_pct": -0.3141,
+              "error_pp": 0.7673,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.7673
+            },
+            {
+              "ticker": "MSFTx",
+              "predicted_pct": 0.2487,
+              "actual_gap_pct": 1.4956,
+              "error_pp": 1.2469,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 1.2469
+            }
+          ],
+          "direction_score": {
+            "correct": 2,
+            "total": 4,
+            "pct": 50
+          },
+          "weighted_mae_pp": 4.7213,
+          "weighted_delta_vs_market_pp": 0,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 5.193,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 5.193,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-mean-reversion",
@@ -306,7 +567,91 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 4,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": 0.6681,
+              "actual_gap_pct": -6.3652,
+              "error_pp": 7.0333,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 7.0333
+            },
+            {
+              "ticker": "TSLAx",
+              "predicted_pct": 3.5894,
+              "actual_gap_pct": -10.4965,
+              "error_pp": 14.0859,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 14.0859
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 1.6365,
+              "actual_gap_pct": -0.3141,
+              "error_pp": 1.9506,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 1.9506
+            },
+            {
+              "ticker": "MSFTx",
+              "predicted_pct": 2.0289,
+              "actual_gap_pct": 1.4956,
+              "error_pp": 0.5333,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.5333
+            }
+          ],
+          "direction_score": {
+            "correct": 1,
+            "total": 4,
+            "pct": 25
+          },
+          "weighted_mae_pp": 5.9008,
+          "weighted_delta_vs_market_pp": 1.1795,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 4.676,
+              "direction_rate_pct": 46.15,
+              "best_ticker": "AAPLx",
+              "worst_ticker": "TSLAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 4.676,
+              "direction_rate_pct": 46.15,
+              "best_ticker": "AAPLx",
+              "worst_ticker": "TSLAx"
+            }
+          }
         }
       ],
       "label": "BACKTEST",
@@ -326,7 +671,11 @@
           "underlying_gap_pct": -7.189374172497004,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.8241883156144851,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "TSLAx",
@@ -343,7 +692,11 @@
           "underlying_gap_pct": -11.696984932553033,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 1.2004488393049648,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "SPYx",
@@ -360,7 +713,11 @@
           "underlying_gap_pct": -0.7196356405922696,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.4055345648748079,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "MSFTx",
@@ -377,7 +734,11 @@
           "underlying_gap_pct": 0.9903248557415016,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.5053172905162409,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "AAPLx",
@@ -397,9 +758,29 @@
           "underlying_gap_pct": 0.5384584493546762,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.56200951518388,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "thin",
+          "confidence_weight": 0.5,
+          "thin": true,
+          "liquidity_reasons": [
+            "reference window volume $966.75 < $1000",
+            "reference window has 2/5 candles (need 4)"
+          ]
         }
-      ]
+      ],
+      "scored_tickers": [
+        "NVDAx",
+        "TSLAx",
+        "SPYx",
+        "MSFTx"
+      ],
+      "weighted_tickers": [
+        "NVDAx",
+        "TSLAx",
+        "SPYx",
+        "MSFTx"
+      ],
+      "baseline_agent_id": "seed-market"
     },
     {
       "round_id": "2026-11-30",
@@ -441,12 +822,74 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 1,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": -0.171,
+              "actual_gap_pct": -0.8169,
+              "error_pp": 0.6459,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.6459
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 0.6318,
+              "actual_gap_pct": 0.2532,
+              "error_pp": 0.3786,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.3786
+            }
+          ],
+          "direction_score": {
+            "correct": 2,
+            "total": 2,
+            "pct": 100
+          },
+          "weighted_mae_pp": 0.5122,
+          "weighted_delta_vs_market_pp": -0.7219,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 7.6067,
+              "direction_rate_pct": 53.85,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 7.6067,
+              "direction_rate_pct": 53.85,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-llm-scout",
           "name": "LLM Scout (rules-based stub)",
-          "strategy": "Rules-based LLM-style agent — labelled honestly, no model call.",
+          "strategy": "Rules-based LLM-style agent \u2014 labelled honestly, no model call.",
           "calls": [
             {
               "ticker": "NVDAx",
@@ -465,7 +908,69 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based stub"
+          "model": "rules-based stub",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 2,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": 0.5257,
+              "actual_gap_pct": -0.8169,
+              "error_pp": 1.3426,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 1.3426
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 0.6568,
+              "actual_gap_pct": 0.2532,
+              "error_pp": 0.4036,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.4036
+            }
+          ],
+          "direction_score": {
+            "correct": 1,
+            "total": 2,
+            "pct": 50
+          },
+          "weighted_mae_pp": 0.8731,
+          "weighted_delta_vs_market_pp": -0.361,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 6.4059,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 6.4059,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-mean-reversion",
@@ -489,7 +994,69 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 3,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": 0.171,
+              "actual_gap_pct": -0.8169,
+              "error_pp": 0.9879,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.9879
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": -0.6318,
+              "actual_gap_pct": 0.2532,
+              "error_pp": 0.885,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.885
+            }
+          ],
+          "direction_score": {
+            "correct": 0,
+            "total": 2,
+            "pct": 0
+          },
+          "weighted_mae_pp": 0.9365,
+          "weighted_delta_vs_market_pp": -0.2976,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 4.676,
+              "direction_rate_pct": 46.15,
+              "best_ticker": "AAPLx",
+              "worst_ticker": "TSLAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 4.676,
+              "direction_rate_pct": 46.15,
+              "best_ticker": "AAPLx",
+              "worst_ticker": "TSLAx"
+            }
+          }
         },
         {
           "agent_id": "seed-market",
@@ -513,7 +1080,69 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": true,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 4,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": 1.2225,
+              "actual_gap_pct": -0.8169,
+              "error_pp": 2.0394,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 2.0394
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 0.6819,
+              "actual_gap_pct": 0.2532,
+              "error_pp": 0.4287,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.4287
+            }
+          ],
+          "direction_score": {
+            "correct": 1,
+            "total": 2,
+            "pct": 50
+          },
+          "weighted_mae_pp": 1.2341,
+          "weighted_delta_vs_market_pp": 0,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 5.193,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 5.193,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         }
       ],
       "label": "BACKTEST",
@@ -533,7 +1162,11 @@
           "underlying_gap_pct": -1.1217377460478863,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.3048008793883583,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "TSLAx",
@@ -553,7 +1186,14 @@
           "underlying_gap_pct": 4.043203808357945,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": -0.000465961467186915,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "thin",
+          "confidence_weight": 0.25,
+          "thin": true,
+          "liquidity_reasons": [
+            "reference window volume $62.08 < $1000",
+            "reference window has 2/5 candles (need 4)"
+          ]
         },
         {
           "ticker": "SPYx",
@@ -570,7 +1210,11 @@
           "underlying_gap_pct": 0.8699756057876978,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": -0.6167694013879272,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "MSFTx",
@@ -590,7 +1234,14 @@
           "underlying_gap_pct": 0.22533418972475144,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": -0.6073346018943792,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "insufficient",
+          "confidence_weight": null,
+          "thin": false,
+          "liquidity_reasons": [
+            "reference window volume $0.75 < $1000",
+            "reference window has 1/5 candles (need 4)"
+          ]
         },
         {
           "ticker": "AAPLx",
@@ -610,9 +1261,25 @@
           "underlying_gap_pct": 0.011147205396992366,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": -0.23342109417767867,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "thin",
+          "confidence_weight": 0.25,
+          "thin": true,
+          "liquidity_reasons": [
+            "reference window volume $59.54 < $1000",
+            "reference window has 2/5 candles (need 4)"
+          ]
         }
-      ]
+      ],
+      "scored_tickers": [
+        "NVDAx",
+        "SPYx"
+      ],
+      "weighted_tickers": [
+        "NVDAx",
+        "SPYx"
+      ],
+      "baseline_agent_id": "seed-market"
     },
     {
       "round_id": "2026-11-23",
@@ -666,7 +1333,102 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 1,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": 11.8608,
+              "actual_gap_pct": 32.0236,
+              "error_pp": 20.1628,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 20.1628
+            },
+            {
+              "ticker": "TSLAx",
+              "predicted_pct": 5.9286,
+              "actual_gap_pct": 9.0408,
+              "error_pp": 3.1122,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 3.1122
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 3.3714,
+              "actual_gap_pct": 5.0507,
+              "error_pp": 1.6793,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 1.6793
+            },
+            {
+              "ticker": "MSFTx",
+              "predicted_pct": 2.2109,
+              "actual_gap_pct": 5.0316,
+              "error_pp": 2.8207,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 2.8207
+            },
+            {
+              "ticker": "AAPLx",
+              "predicted_pct": 3.1124,
+              "actual_gap_pct": 1.917,
+              "error_pp": 1.1954,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 1.1954
+            }
+          ],
+          "direction_score": {
+            "correct": 5,
+            "total": 5,
+            "pct": 100
+          },
+          "weighted_mae_pp": 6.9438,
+          "weighted_delta_vs_market_pp": -2.1428,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 4.676,
+              "direction_rate_pct": 46.15,
+              "best_ticker": "AAPLx",
+              "worst_ticker": "TSLAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 4.676,
+              "direction_rate_pct": 46.15,
+              "best_ticker": "AAPLx",
+              "worst_ticker": "TSLAx"
+            }
+          }
         },
         {
           "agent_id": "seed-market",
@@ -698,12 +1460,96 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": true,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 2,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": 5.7087,
+              "actual_gap_pct": 32.0236,
+              "error_pp": 26.3149,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 26.3149
+            },
+            {
+              "ticker": "TSLAx",
+              "predicted_pct": 4.117,
+              "actual_gap_pct": 9.0408,
+              "error_pp": 4.9238,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 4.9238
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 2.3146,
+              "actual_gap_pct": 5.0507,
+              "error_pp": 2.7361,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 2.7361
+            },
+            {
+              "ticker": "MSFTx",
+              "predicted_pct": 2.66,
+              "actual_gap_pct": 5.0316,
+              "error_pp": 2.3716,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 2.3716
+            }
+          ],
+          "direction_score": {
+            "correct": 4,
+            "total": 4,
+            "pct": 100
+          },
+          "weighted_mae_pp": 9.0866,
+          "weighted_delta_vs_market_pp": 0,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 5.193,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 5.193,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-llm-scout",
           "name": "LLM Scout (rules-based stub)",
-          "strategy": "Rules-based LLM-style agent — labelled honestly, no model call.",
+          "strategy": "Rules-based LLM-style agent \u2014 labelled honestly, no model call.",
           "calls": [
             {
               "ticker": "MSFTx",
@@ -730,7 +1576,91 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based stub"
+          "model": "rules-based stub",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 3,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": -3.0761,
+              "actual_gap_pct": 32.0236,
+              "error_pp": 35.0997,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 35.0997
+            },
+            {
+              "ticker": "TSLAx",
+              "predicted_pct": -0.9058,
+              "actual_gap_pct": 9.0408,
+              "error_pp": 9.9466,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 9.9466
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": -0.5284,
+              "actual_gap_pct": 5.0507,
+              "error_pp": 5.5791,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 5.5791
+            },
+            {
+              "ticker": "MSFTx",
+              "predicted_pct": 0.2245,
+              "actual_gap_pct": 5.0316,
+              "error_pp": 4.8071,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 4.8071
+            }
+          ],
+          "direction_score": {
+            "correct": 1,
+            "total": 4,
+            "pct": 25
+          },
+          "weighted_mae_pp": 13.8581,
+          "weighted_delta_vs_market_pp": 4.7715,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 6.4059,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 6.4059,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-momentum",
@@ -766,7 +1696,102 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 4,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": -11.8608,
+              "actual_gap_pct": 32.0236,
+              "error_pp": 43.8844,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 43.8844
+            },
+            {
+              "ticker": "TSLAx",
+              "predicted_pct": -5.9286,
+              "actual_gap_pct": 9.0408,
+              "error_pp": 14.9694,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 14.9694
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": -3.3714,
+              "actual_gap_pct": 5.0507,
+              "error_pp": 8.4221,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 8.4221
+            },
+            {
+              "ticker": "MSFTx",
+              "predicted_pct": -2.2109,
+              "actual_gap_pct": 5.0316,
+              "error_pp": 7.2425,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 7.2425
+            },
+            {
+              "ticker": "AAPLx",
+              "predicted_pct": -3.1124,
+              "actual_gap_pct": 1.917,
+              "error_pp": 5.0294,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 5.0294
+            }
+          ],
+          "direction_score": {
+            "correct": 0,
+            "total": 5,
+            "pct": 0
+          },
+          "weighted_mae_pp": 18.6296,
+          "weighted_delta_vs_market_pp": 9.543,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 7.6067,
+              "direction_rate_pct": 53.85,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 7.6067,
+              "direction_rate_pct": 53.85,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         }
       ],
       "label": "BACKTEST",
@@ -786,7 +1811,11 @@
           "underlying_gap_pct": 29.93952864920405,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 2.084050030262979,
-          "diverged": true
+          "diverged": true,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "TSLAx",
@@ -803,7 +1832,11 @@
           "underlying_gap_pct": 9.087167688546636,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": -0.046351175819008716,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "SPYx",
@@ -820,7 +1853,11 @@
           "underlying_gap_pct": 4.805984151339726,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.24466911508146705,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "MSFTx",
@@ -837,7 +1874,11 @@
           "underlying_gap_pct": 4.457241670904844,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.5743508592410667,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "AAPLx",
@@ -854,9 +1895,27 @@
           "underlying_gap_pct": 1.612416439184654,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.30454101644331955,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         }
-      ]
+      ],
+      "scored_tickers": [
+        "NVDAx",
+        "TSLAx",
+        "SPYx",
+        "MSFTx",
+        "AAPLx"
+      ],
+      "weighted_tickers": [
+        "NVDAx",
+        "TSLAx",
+        "SPYx",
+        "MSFTx"
+      ],
+      "baseline_agent_id": "seed-market"
     },
     {
       "round_id": "2026-11-16",
@@ -898,12 +1957,74 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 1,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": -2.7096,
+              "actual_gap_pct": -2.2612,
+              "error_pp": 0.4484,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.4484
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": -0.4777,
+              "actual_gap_pct": -0.8934,
+              "error_pp": 0.4157,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.4157
+            }
+          ],
+          "direction_score": {
+            "correct": 2,
+            "total": 2,
+            "pct": 100
+          },
+          "weighted_mae_pp": 0.4321,
+          "weighted_delta_vs_market_pp": -1.876,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 7.6067,
+              "direction_rate_pct": 53.85,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 7.6067,
+              "direction_rate_pct": 53.85,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-llm-scout",
           "name": "LLM Scout (rules-based stub)",
-          "strategy": "Rules-based LLM-style agent — labelled honestly, no model call.",
+          "strategy": "Rules-based LLM-style agent \u2014 labelled honestly, no model call.",
           "calls": [
             {
               "ticker": "NVDAx",
@@ -922,7 +2043,69 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based stub"
+          "model": "rules-based stub",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 2,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": -0.6241,
+              "actual_gap_pct": -2.2612,
+              "error_pp": 1.6371,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 1.6371
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": -0.2388,
+              "actual_gap_pct": -0.8934,
+              "error_pp": 0.6546,
+              "direction_correct": true,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.6546
+            }
+          ],
+          "direction_score": {
+            "correct": 2,
+            "total": 2,
+            "pct": 100
+          },
+          "weighted_mae_pp": 1.1459,
+          "weighted_delta_vs_market_pp": -1.1622,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 6.4059,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 6.4059,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-market",
@@ -946,7 +2129,69 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": true,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 3,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": 1.4614,
+              "actual_gap_pct": -2.2612,
+              "error_pp": 3.7226,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 3.7226
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 0.0002,
+              "actual_gap_pct": -0.8934,
+              "error_pp": 0.8936,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 0.8936
+            }
+          ],
+          "direction_score": {
+            "correct": 0,
+            "total": 2,
+            "pct": 0
+          },
+          "weighted_mae_pp": 2.3081,
+          "weighted_delta_vs_market_pp": 0,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 5.193,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 12,
+              "cumulative_mae_pp": 5.193,
+              "direction_rate_pct": 58.33,
+              "best_ticker": "SPYx",
+              "worst_ticker": "NVDAx"
+            }
+          }
         },
         {
           "agent_id": "seed-mean-reversion",
@@ -970,7 +2215,69 @@
           "memo_block_time_utc": null,
           "verified_before_lock": null,
           "is_market_baseline": false,
-          "model": "rules-based"
+          "model": "rules-based",
+          "is_test": false,
+          "label": null,
+          "excluded_from_scoring": false,
+          "rank": 4,
+          "memo_network": "devnet",
+          "per_ticker": [
+            {
+              "ticker": "NVDAx",
+              "predicted_pct": 2.7096,
+              "actual_gap_pct": -2.2612,
+              "error_pp": 4.9708,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 4.9708
+            },
+            {
+              "ticker": "SPYx",
+              "predicted_pct": 0.4777,
+              "actual_gap_pct": -0.8934,
+              "error_pp": 1.3711,
+              "direction_correct": false,
+              "in_plain_set": true,
+              "liquidity_tier": "full",
+              "confidence_weight": 1,
+              "weighted_error_pp": 1.3711
+            }
+          ],
+          "direction_score": {
+            "correct": 0,
+            "total": 2,
+            "pct": 0
+          },
+          "weighted_mae_pp": 3.1709,
+          "weighted_delta_vs_market_pp": 0.8628,
+          "track_record": {
+            "live": {
+              "rounds_played": 0,
+              "scored_calls": 0,
+              "cumulative_mae_pp": null,
+              "direction_rate_pct": null,
+              "best_ticker": null,
+              "worst_ticker": null
+            },
+            "backtest": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 4.676,
+              "direction_rate_pct": 46.15,
+              "best_ticker": "AAPLx",
+              "worst_ticker": "TSLAx"
+            },
+            "combined": {
+              "rounds_played": 4,
+              "scored_calls": 13,
+              "cumulative_mae_pp": 4.676,
+              "direction_rate_pct": 46.15,
+              "best_ticker": "AAPLx",
+              "worst_ticker": "TSLAx"
+            }
+          }
         }
       ],
       "label": "BACKTEST",
@@ -990,7 +2297,11 @@
           "underlying_gap_pct": -2.2150510675258217,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": -0.04616268166653548,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "TSLAx",
@@ -1009,7 +2320,13 @@
           "underlying_gap_pct": -0.5801169515165281,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": -0.08829478126317447,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "thin",
+          "confidence_weight": 0.5,
+          "thin": true,
+          "liquidity_reasons": [
+            "settlement window has 3/5 candles (need 4)"
+          ]
         },
         {
           "ticker": "SPYx",
@@ -1026,7 +2343,11 @@
           "underlying_gap_pct": -0.8207132711299825,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": -0.07264471754720803,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "full",
+          "confidence_weight": 1,
+          "thin": false,
+          "liquidity_reasons": []
         },
         {
           "ticker": "MSFTx",
@@ -1046,7 +2367,14 @@
           "underlying_gap_pct": -0.28798606835262025,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.1304915030963982,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "insufficient",
+          "confidence_weight": null,
+          "thin": false,
+          "liquidity_reasons": [
+            "reference window volume $7.10 < $1000",
+            "reference window has 1/5 candles (need 4)"
+          ]
         },
         {
           "ticker": "AAPLx",
@@ -1067,9 +2395,26 @@
           "underlying_gap_pct": -0.1278526608475501,
           "underlying_source": "Yahoo Finance",
           "divergence_pp": 0.32686358338813876,
-          "diverged": false
+          "diverged": false,
+          "liquidity_tier": "insufficient",
+          "confidence_weight": null,
+          "thin": false,
+          "liquidity_reasons": [
+            "reference window volume $15.97 < $1000",
+            "reference window has 1/5 candles (need 4)",
+            "settlement window has 2/5 candles (need 4)"
+          ]
         }
-      ]
+      ],
+      "scored_tickers": [
+        "NVDAx",
+        "SPYx"
+      ],
+      "weighted_tickers": [
+        "NVDAx",
+        "SPYx"
+      ],
+      "baseline_agent_id": "seed-market"
     }
   ]
 }
