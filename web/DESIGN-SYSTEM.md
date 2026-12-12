@@ -5,17 +5,24 @@ round pill, ticker pills, reference/settles card, footer at the bottom)
 but NOT copied as-is: no fake pre-settlement numbers, no ranks before
 settlement, plain headline kept, all five tickers, real agents.
 Brand source: Esta's Gap Call Arena Brand Package (01 — Gap / Offset),
-navy #0B1B3B / amber #F5B83D / white #FFFFFF, real SVG mark in
-web/logo-mark.svg + app icon web/favicon.svg, copied byte-for-byte from
-01_Logo_Masters. CONFLICT: mockup teal vs brand amber — brand wins,
-teal is not used.
-Production caveat (Esta, brand package): the SVG mark is a clean vector
-reconstruction of the approved 01 — Gap / Offset concept, NOT an
-extracted original vector from the identity board source. Do not
-describe it as the original vector anywhere. It was checked visually
-against 04_Reference/Approved_Identity_Board.png at header size
-(64px desktop / 52px mobile, 2026-12-12): two offset blocks, amber
-upper / white lower, negative space preserved, legible. Final
+navy #0B1B3B / amber #F5B83D / white #FFFFFF. CONFLICT: mockup teal
+vs brand amber — brand wins, teal is not used.
+Logo asset correction (2026-12-12): the package SVG masters in
+01_Logo_Masters (and their PNG exports) are a flawed reconstruction —
+the white lower block is collapsed to a thin sliver and does NOT match
+04_Reference/Approved_Identity_Board.png. Do not use those paths.
+web/logo-mark.svg + web/favicon.svg are a corrected reconstruction
+measured from the approved board's primary mark (pixel bounds
+x154–490, y181–378 on the 1536×1024 board): two stepped offset
+blocks, amber upper-right, white lower-left, diagonal gap channel
+preserved, viewBox 336×197. Corrected masters also saved outside the
+repo at brand-corrected/ next to the untouched package. Proof:
+shots/logo-fix-comparison.png (board crop vs corrected mark at large,
+64px, 32px and 16px sizes).
+Production caveat (Esta, brand package): the corrected SVG mark is
+still a clean vector reconstruction of the approved 01 — Gap / Offset
+concept, NOT an extracted original vector from the identity board
+source. Do not describe it as the original vector anywhere. Final
 optical/vector review still recommended before large-scale production;
 wordmark remains live text to outline after final typeface confirmation.
 Per Design System First + Anti-Generic Frontend Design, with
@@ -88,8 +95,10 @@ reduced-motion respected.
 2. **Cards, not tables, for agents.** Rank rail (– before settlement),
    name, model tag, one-line label, proof pill + Solana Explorer link.
    Settled cards add real MAE / direction / Δ vs Market stats.
-3. **Brand mark untouched.** Real package SVG, clear space kept, never
-   redrawn or reinterpreted. Wordmark set in site type (guidelines:
+3. **Brand mark faithful to the approved board.** Corrected
+   board-measured reconstruction (package SVG was flawed — see asset
+   note above), clear space kept, never reinterpreted as G/S, chart,
+   chain, coin or robot. Wordmark set in site type (guidelines:
    lockup live text to be replaced by production typeface).
 4. **No number that doesn't exist yet.** Before settlement: no ranks, no
    MAE, no accuracy. Calls hidden until lock, stated once at board top.
