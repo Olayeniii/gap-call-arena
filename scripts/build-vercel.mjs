@@ -8,19 +8,9 @@
  * package.json, vercel.json. See README Deployment.
  */
 import { build } from "esbuild";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { mkdirSync } from "node:fs";
 
-// Brand raster assets ship as base64 text (scripts/brand-assets.json) so
-// the repo stays text-only; decode them into web/ for the static output.
-const brand = JSON.parse(readFileSync("scripts/brand-assets.json", "utf8"));
-for (const [name, entry] of Object.entries(brand.files)) {
-  const bytes = Buffer.from(entry.base64, "base64");
-  const digest = createHash("sha256").update(bytes).digest("hex");
-  if (digest !== entry.sha256) throw new Error(`brand asset hash mismatch: ${name}`);
-  writeFileSync(`web/${name}`, bytes);
-}
-console.log(`brand assets -> web/ (${Object.keys(brand.files).length} files)`);
+// Brand raster assets are real PNG/ICO files in web/; nothing to generate.
 
 mkdirSync("api", { recursive: true });
 mkdirSync("api/admin", { recursive: true });

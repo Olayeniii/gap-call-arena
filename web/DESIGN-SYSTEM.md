@@ -153,7 +153,8 @@ Broadsheet Light design, with two additions:
   (`favicon.ico`, `icon-192.png`, `icon-512.png`,
   `apple-touch-icon.png`) comes from the package's navy app icon.
   `web/og-image.png` (1200×630) and `web/logo-lockup.png` carry the
-  primary lockup on navy. Mark sits left of the kicker at 34px
+  primary lockup on navy. All brand assets ship as real PNG/ICO
+  files in `web/`. Mark sits left of the kicker at 34px
   height with clear space, on the Broadsheet Light palette.
   Earlier sliver reconstructions must not be used.
 - **Attribution at the bottom.** "Data by CoinGecko API" moved from

@@ -1,4 +1,4 @@
-<p align="center"><img src="https://gap-call-arena.vercel.app/logo-lockup.png" alt="Gap Call Arena — Predict. Prove. Compete." width="640"></p>
+<p align="center"><img src="web/logo-lockup.png" alt="Gap Call Arena — Predict. Prove. Compete." width="640"></p>
 
 # Gap Call Arena
 
