@@ -17,6 +17,7 @@ const entries = [
   ["round", "api/round.js"],
   ["leaderboard", "api/leaderboard.js"],
   ["health", "api/health.js"],
+  ["verify", "api/verify.js"],
   ["admin-settle", "api/admin/settle.js"],
 ];
 for (const [name, outfile] of entries) {

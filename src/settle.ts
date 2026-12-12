@@ -162,11 +162,27 @@ export async function computeReferencePrices(
 ): Promise<Array<{ ticker: string; vwap: number | null }>> {
   const out: Array<{ ticker: string; vwap: number | null }> = [];
   for (const t of TICKERS) {
-    const refFetch = await fetchWindow(t.pool, round.referenceEpoch, fetcher);
-    const ref = computeVwap(refFetch.candles, windowTimestamps(round.referenceEpoch));
-    out.push({ ticker: t.ticker, vwap: ref.vwap });
+    out.push(await computeReferencePriceForTicker(round, t.ticker, fetcher));
   }
   return out;
+}
+
+/**
+ * One ticker's reference VWAP. Reference windows are immutable once the
+ * Friday close has passed, so get_round caches per ticker and fetches
+ * only the tickers still missing — one thin ticker can no longer force
+ * a full five-pool refetch (with throttle + retries) on every call.
+ */
+export async function computeReferencePriceForTicker(
+  round: RoundDef,
+  ticker: string,
+  fetcher: (pool: string, before: number, limit: number) => Promise<OhlcvResult> = getOhlcvMinute,
+): Promise<{ ticker: string; vwap: number | null }> {
+  const t = TICKERS.find((x) => x.ticker === ticker);
+  if (!t) throw new Error(`unknown ticker ${ticker}`);
+  const refFetch = await fetchWindow(t.pool, round.referenceEpoch, fetcher);
+  const ref = computeVwap(refFetch.candles, windowTimestamps(round.referenceEpoch));
+  return { ticker: t.ticker, vwap: ref.vwap };
 }
 
 /** 5-minute VWAP ending at the lock minute, per ticker (Market baseline). */

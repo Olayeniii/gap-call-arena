@@ -1,6 +1,20 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { ArenaService } from "../server.js";
+import { ArenaService, warmPriceCache } from "../server.js";
 import { ensureSigner, syncDbDown, syncDbUp } from "../blob-store.js";
+
+// Cold-start warm: as soon as an instance boots, pull storage + signer
+// + current prices into cache so the first judge/agent call after idle
+// doesn't pay for all three. Fire-and-forget; failures just mean the
+// first request does the work itself.
+void (async () => {
+  try {
+    await syncDbDown();
+    await ensureSigner();
+    warmPriceCache();
+  } catch {
+    // best-effort warm only
+  }
+})();
 
 export type ApiRequest = IncomingMessage & { body?: unknown; query?: Record<string, string | string[]> };
 export type ApiResponse = ServerResponse & {

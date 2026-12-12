@@ -90,6 +90,8 @@ export interface FetchJsonOptions {
   throttle?: Throttle;
   /** Retries on 429 / 5xx / network errors. Default 3. */
   retries?: number;
+  /** Per-attempt timeout in ms. Default 30s (settlement path). */
+  timeoutMs?: number;
 }
 
 const RETRY_DELAYS_MS = [3_000, 8_000, 15_000, 25_000];
@@ -107,7 +109,7 @@ export async function fetchJson<T>(
     try {
       res = await fetch(url, {
         headers: { Accept: "application/json", ...(opts.headers ?? {}) },
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 30_000),
       });
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
@@ -279,7 +281,12 @@ export async function getOhlcvMinute(
   }
 }
 
-/** Current USD price per CoinGecko coin id (keyless public endpoint). */
+/**
+ * Current USD price per CoinGecko coin id (keyless public endpoint).
+ * Informational only — short timeout + one retry so a slow price check
+ * can never hang get_round (callers also serve stale cache, see
+ * server.ts currentPricesWithBudget).
+ */
 export async function getCurrentPrices(
   ids: string[],
 ): Promise<Record<string, number>> {
@@ -287,6 +294,8 @@ export async function getCurrentPrices(
     `${COINGECKO_PUBLIC_BASE}/simple/price?ids=${ids.join(",")}&vs_currencies=usd`;
   const json = await fetchJson<Record<string, { usd?: number }>>(url, {
     throttle: coingeckoPublicThrottle,
+    timeoutMs: 4_000,
+    retries: 1,
   });
   const out: Record<string, number> = {};
   for (const id of ids) {
