@@ -349,24 +349,64 @@ a.memo-pill-no:hover{color:var(--board);background:var(--down)}
   .agent-card-memo .memo-pill{padding:8px 14px}
 }
 
-/* ---- Verify this call ---- */
+/* ---- Verify this call ----
+   The verdict is a navy band panel (amber border when verified) so a
+   click can never look like nothing happened, on paper or in the
+   navy ALL DARK band. Loading state occupies the same panel. */
 .verify-btn{appearance:none;cursor:pointer;background:transparent;color:var(--paper);
   border:1.5px solid var(--line-strong);font-family:var(--mono);font-size:10.5px;font-weight:600;
-  letter-spacing:.08em;line-height:1;padding:7px 12px;margin-left:6px;vertical-align:middle}
+  letter-spacing:.08em;line-height:1;padding:9px 13px;margin-left:6px;vertical-align:middle;min-height:34px}
 .verify-btn:hover{background:var(--paper);color:var(--board)}
-.verify-btn:disabled{opacity:.6;cursor:wait}
-.verify-row td{padding:0 12px 16px;background:var(--panel)}
-.verify-verdict{border:1px solid var(--line);border-left:3px solid var(--muted);
-  background:var(--panel-2);padding:12px 14px;margin-top:10px;text-align:left}
-.verify-ok{border-left-color:var(--up)}
-.verify-bad{border-left-color:var(--down)}
-.verify-line{font-size:14px;color:var(--paper)}
-.verify-icon{font-family:var(--mono);font-weight:700}
-.verify-ok .verify-icon{color:var(--up)}
-.verify-bad .verify-icon{color:var(--down)}
-.verify-bits{margin-top:6px;font-family:var(--mono);font-size:11.5px;color:var(--muted);overflow-wrap:break-word}
-.verify-calls{margin-top:8px;font-family:var(--mono);font-size:12px;color:var(--paper);overflow-wrap:break-word}
-.agent-card .verify-verdict{margin-top:12px}
+.verify-btn:disabled{opacity:.75;cursor:wait;background:var(--signal);border-color:var(--signal);color:var(--signal-ink)}
+.verify-btn[aria-expanded="true"]{background:var(--paper);color:var(--board)}
+/* In standings tables the button stacks under the pill so the wider
+   HIDE VERDICT label never pushes the last column off-screen. */
+.standings-table td:last-child .verify-btn{display:block;margin:6px 0 0}
+.verify-row td{padding:0 12px 16px;background:transparent;border-bottom:1px solid var(--line)}
+.verify-host{min-width:0}
+.roster .verify-host{padding:2px 4px 14px}
+.agent-card .verify-host{margin-top:12px}
+.verify-panel{background:var(--navy);color:#F4F1E6;border:2px solid #A9B4CC;
+  padding:16px 18px;margin-top:10px;text-align:left;box-shadow:0 3px 0 rgba(22,35,63,.3)}
+.verify-row .verify-panel,.roster .verify-panel,.agent-card .verify-panel{margin-top:0}
+.verify-ok{border-color:var(--amber)}
+.verify-bad{border-color:#FF9D8A}
+.verify-head{display:flex;align-items:center;gap:12px}
+.verify-icon{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-family:var(--mono);font-size:18px;font-weight:700;background:#A9B4CC;color:var(--navy)}
+.verify-ok .verify-icon{background:var(--amber)}
+.verify-bad .verify-icon{background:#FF9D8A}
+.verify-title{font-family:var(--display);font-size:19px;letter-spacing:.03em;
+  text-transform:uppercase;color:#FFFFFF;line-height:1.1}
+.verify-text{font-size:15.5px;line-height:1.5;color:#F4F1E6;margin:10px 0 0;max-width:68ch}
+.verify-note{font-family:var(--mono);font-size:11.5px;color:#A9B4CC;margin:10px 0 0}
+.verify-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 16px;margin:14px 0 0}
+.verify-grid dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:#A9B4CC}
+.verify-grid dd{font-family:var(--mono);font-size:13px;color:#FFFFFF;margin:3px 0 0;overflow-wrap:break-word}
+.verify-calls{margin-top:12px;font-family:var(--mono);font-size:12.5px;color:#FFFFFF;overflow-wrap:break-word}
+.verify-explorer{display:inline-block;margin-top:14px;background:var(--amber);color:var(--navy);
+  font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.06em;
+  padding:11px 15px;text-decoration:none}
+.verify-explorer:hover{background:#FFFFFF;color:var(--navy)}
+.verify-retry{appearance:none;cursor:pointer;margin-top:14px;background:transparent;color:#FFFFFF;
+  border:1.5px solid #FF9D8A;font-family:var(--mono);font-weight:700;font-size:12px;
+  letter-spacing:.06em;padding:11px 15px;min-height:44px}
+.verify-retry:hover{background:#FF9D8A;color:var(--navy)}
+.verify-loading{display:flex;align-items:center;gap:12px}
+.verify-spinner{flex:none;width:20px;height:20px;border-radius:50%;
+  border:3px solid rgba(245,184,61,.3);border-top-color:var(--amber);
+  animation:verify-spin .8s linear infinite}
+@keyframes verify-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.verify-spinner{animation:none}}
+.verify-loading-text{font-family:var(--display);font-size:17px;letter-spacing:.03em;
+  text-transform:uppercase;color:#FFFFFF}
+@media(max-width:640px){
+  .verify-panel{padding:14px}
+  .verify-title{font-size:16.5px}
+  .verify-grid{grid-template-columns:1fr 1fr}
+  .verify-text{font-size:15px}
+}
 
 /* ---- Screened long tail (reference volume) ---- */
 .screened-head{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
@@ -543,3 +583,13 @@ a.memo-pill-no:hover{color:var(--board);background:var(--down)}
 }
 @media(max-width:1250px){.col-record{display:none}.form-svg{max-width:190px}.col-form{min-width:175px}}
 @media(max-width:1600px){.col-record{display:none}}
+/* Settled standings must fit the board column without horizontal
+   scroll, or the verify panel's right edge clips (1440px check). */
+@media(max-width:1500px){
+  .standings-table th,.standings-table td{padding-left:8px;padding-right:8px}
+  .col-form{min-width:150px}
+  .form-cell{min-width:140px}
+  .form-svg{max-width:150px}
+  .agent-strategy{max-width:30ch}
+  .standings-table .col-memo{font-size:12px}
+}

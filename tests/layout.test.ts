@@ -57,6 +57,21 @@ describe("page hierarchy", () => {
     }
   });
 
+  it("VERIFY is impossible to miss: roster host, loading panel, scroll, HIDE VERDICT", () => {
+    const css = readFileSync(new URL("../web/style.css", import.meta.url), "utf8");
+    // The live roster rows are .roster-row divs; the verify host lookup
+    // must cover them or the verdict never inserts (Esta, 2026-12-12).
+    expect(js).toContain('btn.closest("tr, .agent-card, .roster-row")');
+    expect(js).toContain("VERIFYING…");
+    expect(js).toContain("HIDE VERDICT");
+    expect(js).toContain("Checking Memo on Solana…");
+    expect(js).toContain("scrollVerifyIntoView");
+    expect(js).toContain("data-verify-retry");
+    expect(js).toContain("verify-panel");
+    expect(css).toContain(".verify-panel");
+    expect(css).toContain(".verify-spinner");
+  });
+
   it("rail carries the four-step round timeline", () => {
     for (const id of ["tl-ref", "tl-commits", "tl-lock", "tl-settle"]) {
       expect(html).toContain(`id="${id}"`);

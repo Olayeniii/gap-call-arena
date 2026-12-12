@@ -368,55 +368,109 @@ function verifyButton(a, roundId) {
   return `<button class="verify-btn" type="button" data-verify="${esc(a.agent_id)}" data-round="${esc(roundId)}" aria-expanded="false">VERIFY</button>`;
 }
 
+// VERIFY must be impossible to miss: click → visible loading panel in
+// place → verdict panel scrolled into view. The live roster rows are
+// .roster-row divs (not <tr>), so the host lookup covers all three
+// row shapes: standings <tr>, mobile .agent-card, roster .roster-row.
+function verifyTitle(v) {
+  if (v.status === "verified") return "Verified — committed before lock";
+  if (v.status === "mismatch") return "Mismatch — proof does not match";
+  if (v.status === "chain_unreachable") return "Could not reach Solana";
+  return "No Memo proof found";
+}
+
+function verifyLoadingHtml() {
+  return `<div class="verify-panel verify-wait" role="status" aria-live="polite">
+    <div class="verify-loading"><span class="verify-spinner" aria-hidden="true"></span>
+      <span class="verify-loading-text">Checking Memo on Solana…</span></div>
+    <p class="verify-text">Recomputing the call hash and comparing it with the on-chain Memo.</p>
+  </div>`;
+}
+
 function verifyVerdictHtml(v) {
   const ok = v.status === "verified";
   const icon = ok ? "✓" : v.status === "mismatch" ? "✕" : "…";
   const cls = ok ? "verify-ok" : v.status === "mismatch" ? "verify-bad" : "verify-wait";
-  const bits = [
-    v.hash_onchain ? `Memo hash ${esc(v.hash_onchain.slice(0, 12))}…` : null,
-    v.hash_matches === true ? "hash matches" : v.hash_matches === false ? "hash mismatch" : null,
-    v.block_time_utc ? `committed ${esc(v.block_time_utc.replace("T", " ").slice(0, 16))} UTC` : null,
-    v.minutes_before_lock != null && v.minutes_before_lock >= 0
-      ? `${Math.floor(v.minutes_before_lock / 60)}h ${v.minutes_before_lock % 60}m before lock` : null,
-    v.memo_network ? esc(v.memo_network.toUpperCase()) : null,
-  ].filter(Boolean).join(" · ");
+  const beforeLock = v.minutes_before_lock != null && v.minutes_before_lock >= 0
+    ? `${Math.floor(v.minutes_before_lock / 60)}h ${v.minutes_before_lock % 60}m before lock`
+    : v.committed_before_lock === false ? "not before lock" : "—";
+  const hashState = v.hash_matches === true ? "matches stored call ✓"
+    : v.hash_matches === false ? "does not match ✕" : "not read";
+  const cells = [
+    ["Memo block time", v.block_time_utc ? `${esc(v.block_time_utc.replace("T", " ").slice(0, 16))} UTC` : "—"],
+    ["Committed", esc(beforeLock)],
+    ["Network", v.memo_network ? `Solana ${esc(v.memo_network)}` : "—"],
+    ["Hash check", v.hash_onchain ? `${esc(v.hash_onchain.slice(0, 12))}… · ${hashState}` : hashState],
+  ].map(([k, val]) => `<div><dt>${k}</dt><dd>${val}</dd></div>`).join("");
   const calls = v.calls_revealed && Array.isArray(v.calls)
     ? `<div class="verify-calls">${v.calls.map((c) => `${esc(c.ticker)} ${fmtPct(c.predicted_pct)}`).join(" · ")}<br>Recomputed hash ${esc(v.hash_recomputed || "")}</div>`
-    : "";
-  return `<div class="verify-verdict ${cls}">
-    <div class="verify-line"><span class="verify-icon">${icon}</span> ${esc(v.verdict)}</div>
-    ${bits ? `<div class="verify-bits">${bits}</div>` : ""}${calls}
-    ${v.explorer_url ? `<div class="verify-bits"><a href="${esc(v.explorer_url)}" target="_blank" rel="noopener">View Memo on Solana Explorer</a></div>` : ""}
+    : `<p class="verify-note">Call values stay hidden until lock — this proves the commitment, not the numbers.</p>`;
+  return `<div class="verify-panel ${cls}" role="status" aria-live="polite">
+    <div class="verify-head"><span class="verify-icon" aria-hidden="true">${icon}</span>
+      <span class="verify-title">${esc(verifyTitle(v))}</span></div>
+    <p class="verify-text">${esc(v.verdict)}</p>
+    <dl class="verify-grid">${cells}</dl>
+    ${calls}
+    ${v.explorer_url ? `<a class="verify-explorer" href="${esc(v.explorer_url)}" target="_blank" rel="noopener">View Memo on Solana Explorer ↗</a>` : ""}
   </div>`;
 }
 
-async function runVerify(btn) {
+function verifyErrorHtml(message) {
+  return `<div class="verify-panel verify-bad" role="alert">
+    <div class="verify-head"><span class="verify-icon" aria-hidden="true">!</span>
+      <span class="verify-title">Verify did not complete</span></div>
+    <p class="verify-text">Could not run verify just now (${esc(message)}). The Memo proof is unchanged — try again.</p>
+    <button class="verify-retry" type="button" data-verify-retry>Retry verify</button>
+  </div>`;
+}
+
+function scrollVerifyIntoView(el) {
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+}
+
+async function fetchVerifyInto(btn, hostEl) {
   const agentId = btn.dataset.verify, roundId = btn.dataset.round;
-  const host = btn.closest("tr, .agent-card");
-  const existing = host?.parentElement?.querySelector(`[data-verify-host="${agentId}"]`);
-  if (existing) { existing.remove(); btn.setAttribute("aria-expanded", "false"); btn.textContent = "VERIFY"; return; }
-  btn.textContent = "CHECKING…"; btn.disabled = true;
-  let html;
+  btn.textContent = "VERIFYING…"; btn.disabled = true; btn.setAttribute("aria-expanded", "true");
+  hostEl.innerHTML = verifyLoadingHtml();
+  scrollVerifyIntoView(hostEl);
   try {
     const res = await fetch(`/api/verify?agent_id=${encodeURIComponent(agentId)}&round_id=${encodeURIComponent(roundId)}`, { cache: "no-store" });
     const v = await res.json();
     if (!res.ok) throw new Error(v.error || ("HTTP " + res.status));
-    html = verifyVerdictHtml(v);
+    hostEl.innerHTML = verifyVerdictHtml(v);
   } catch (e) {
-    html = `<div class="verify-verdict verify-wait"><div class="verify-line">… Could not run verify just now (${esc(e.message)}). Try again in a moment.</div></div>`;
+    hostEl.innerHTML = verifyErrorHtml(e.message);
+    hostEl.querySelector("[data-verify-retry]")?.addEventListener("click", () => fetchVerifyInto(btn, hostEl));
   }
-  btn.disabled = false; btn.textContent = "HIDE"; btn.setAttribute("aria-expanded", "true");
+  btn.disabled = false; btn.textContent = "HIDE VERDICT";
+  scrollVerifyIntoView(hostEl);
+}
+
+async function runVerify(btn) {
+  const agentId = btn.dataset.verify, roundId = btn.dataset.round;
+  const key = `${agentId}:${roundId}`;
+  const existing = document.querySelector(`[data-verify-host="${key}"]`);
+  if (existing) { existing.remove(); btn.setAttribute("aria-expanded", "false"); btn.textContent = "VERIFY"; return; }
+  const host = btn.closest("tr, .agent-card, .roster-row");
   if (!host) return;
+  let hostEl;
   if (host.tagName === "TR") {
     const tr = document.createElement("tr");
-    tr.className = "verify-row"; tr.dataset.verifyHost = agentId;
-    tr.innerHTML = `<td colspan="10">${html}</td>`;
+    tr.className = "verify-row"; tr.dataset.verifyHost = key;
+    tr.innerHTML = `<td colspan="10"></td>`;
     host.after(tr);
+    hostEl = tr.firstElementChild;
+  } else if (host.classList.contains("roster-row")) {
+    hostEl = document.createElement("div");
+    hostEl.className = "verify-host"; hostEl.dataset.verifyHost = key;
+    host.after(hostEl);
   } else {
-    const div = document.createElement("div");
-    div.dataset.verifyHost = agentId; div.innerHTML = html;
-    host.appendChild(div);
+    hostEl = document.createElement("div");
+    hostEl.className = "verify-host"; hostEl.dataset.verifyHost = key;
+    host.appendChild(hostEl);
   }
+  await fetchVerifyInto(btn, hostEl);
 }
 
 function perTickerStrip(a) {
