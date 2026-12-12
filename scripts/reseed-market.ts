@@ -19,7 +19,8 @@
  *  3. Refuses to submit at/after lock (2026-12-14T01:00:00Z).
  *  4. submit_call through the real deployed MCP tools (new Memo).
  *  5. Verifies the Memo block time is BEFORE lock (from the submit
- *     response, falling back to a devnet RPC getTransaction lookup).
+ *     response, falling back to an RPC getTransaction lookup on the
+ *     Memo's network — mainnet when mainnet Memos are enabled).
  *     Not verified-before-lock = loud non-zero failure.
  *  6. Re-reads the live leaderboard (retrying through Blob eventual
  *     consistency) and confirms the Market row carries the new Memo
@@ -131,9 +132,17 @@ function marketCalls(round: Record<string, unknown>): CallInput[] {
   return calls;
 }
 
-/** Block time from devnet RPC when the submit response lacks it. */
-async function rpcBlockTime(signature: string): Promise<number | null> {
-  const rpc = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
+/** Block time from RPC when the submit response lacks it. */
+async function rpcBlockTime(
+  signature: string,
+  network: string | undefined,
+): Promise<number | null> {
+  const rpc =
+    process.env.SOLANA_RPC_URL ??
+    (network === "mainnet"
+      ? (process.env.SOLANA_MAINNET_RPC_URL ??
+        "https://api.mainnet-beta.solana.com")
+      : "https://api.devnet.solana.com");
   const connection = new Connection(rpc, "confirmed");
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
@@ -210,7 +219,11 @@ async function main(): Promise<void> {
     if (!signature) fail("submit_call returned no memo_signature");
 
     let blockTime = (sub.memo_block_time as number | null) ?? null;
-    if (blockTime === null) blockTime = await rpcBlockTime(signature as string);
+    if (blockTime === null)
+      blockTime = await rpcBlockTime(
+        signature as string,
+        sub.memo_network as string | undefined,
+      );
     const verifiedBeforeLock =
       blockTime !== null ? blockTime < LIVE_ROUND.lockEpoch : null;
     const proof = {
@@ -219,6 +232,7 @@ async function main(): Promise<void> {
       call_id: sub.call_id,
       calls,
       memo_signature: signature,
+      memo_network: sub.memo_network ?? null,
       explorer_url: sub.explorer_url,
       memo_block_time_utc:
         blockTime !== null ? new Date(blockTime * 1000).toISOString() : null,
