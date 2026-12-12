@@ -3,9 +3,6 @@
   "outputDirectory": "web",
   "functions": {
     "api/**/*.js": {
-      "maxDuration": 60
-    },
-    "api/admin/settle.js": {
       "maxDuration": 300
     }
   }
