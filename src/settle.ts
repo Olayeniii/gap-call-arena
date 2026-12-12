@@ -182,7 +182,6 @@ export async function settleRound(
   const ohlcvFetcher = opts.ohlcvFetcher ?? getOhlcvMinute;
   const underlyingFetcher = opts.underlyingFetcher ?? getUnderlyingGap;
   const prices = await computeRoundPrices(round, ohlcvFetcher);
-  const lockVwaps = await computeLockVwaps(round, ohlcvFetcher);
 
   normalizeAgentFlags(db);
 
@@ -273,6 +272,15 @@ export async function settleRound(
   const baselineScore = baselineSub
     ? scoreAgent(baselineSub.calls, actualGaps)
     : null;
+
+  // Lock-window VWAPs are fetched ONLY for the synthetic-baseline
+  // fallback. When the flagged Market agent submitted (the live
+  // round's case), skipping those 5 fetches cuts settlement from 15
+  // OHLCV calls to 10 — GeckoTerminal's free rate limit is the
+  // binding constraint on settlement day.
+  const lockVwaps = baselineSub
+    ? new Map<string, number | null>()
+    : await computeLockVwaps(round, ohlcvFetcher);
 
   const marketCalls: Array<{ ticker: string; predicted_pct: number }> = [];
   if (!baselineSub) {

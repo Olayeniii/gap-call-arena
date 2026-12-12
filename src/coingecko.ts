@@ -63,7 +63,10 @@ export class Throttle {
   }
 }
 
-const geckoTerminalThrottle = new Throttle(1100);
+// GeckoTerminal's free limit is ~30 calls/min and Vercel egress IPs are
+// shared, so stay under it: >=2.1 s between calls (~28/min). A live
+// force-dry-run hit HTTP 429 on 2026-12-12 at the old 1.1 s gap.
+const geckoTerminalThrottle = new Throttle(2100);
 const coingeckoPublicThrottle = new Throttle(1000);
 
 export interface FetchJsonOptions {
@@ -74,7 +77,7 @@ export interface FetchJsonOptions {
   retries?: number;
 }
 
-const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
+const RETRY_DELAYS_MS = [3_000, 8_000, 15_000, 25_000];
 
 /** GET JSON with retries on 429/5xx. Throws on a final non-2xx. */
 export async function fetchJson<T>(
@@ -180,6 +183,7 @@ export async function getOhlcvMinute(
     `?aggregate=1&limit=${limit}&currency=usd&before_timestamp=${beforeTimestamp}`;
   const json = await fetchJson<GeckoTerminalOhlcvResponse>(url, {
     throttle: geckoTerminalThrottle,
+    retries: 4,
   });
   if (json.status?.error_code) {
     throw new Error(

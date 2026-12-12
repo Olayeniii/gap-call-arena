@@ -220,6 +220,41 @@ describe("runAdminSettle settlement + idempotency", () => {
   });
 });
 
+describe("settlement fetch economy (GeckoTerminal rate limit)", () => {
+  it("skips lock-window fetches when the Market baseline submitted", async () => {
+    const base = fakeFetcher();
+    let lockFetches = 0;
+    const counting = async (pool: string, before: number, limit: number) => {
+      if (before - 60 === LIVE_ROUND.lockEpoch) lockFetches++;
+      return base(pool, before);
+    };
+    const r = await runAdminSettle(fixtureDb(), {
+      roundId: LIVE_ROUND.roundId, dryRun: true, nowEpoch: AFTER_SETTLE,
+      settleOptions: { ohlcvFetcher: counting, skipUnderlying: true },
+    });
+    expect(r.ok).toBe(true);
+    expect(lockFetches).toBe(0);
+  });
+
+  it("fetches lock VWAPs for the synthetic baseline when no Market submitted", async () => {
+    const db = fixtureDb();
+    db.submissions = db.submissions.filter((s) => s.agent_id !== "agent_4893e420");
+    const base = fakeFetcher();
+    let lockFetches = 0;
+    const counting = async (pool: string, before: number, limit: number) => {
+      if (before - 60 === LIVE_ROUND.lockEpoch) lockFetches++;
+      return base(pool, before);
+    };
+    const r = await runAdminSettle(db, {
+      roundId: LIVE_ROUND.roundId, dryRun: true, nowEpoch: AFTER_SETTLE,
+      settleOptions: { ohlcvFetcher: counting, skipUnderlying: true },
+    });
+    expect(r.ok).toBe(true);
+    expect(lockFetches).toBe(TICKERS.length);
+    expect(r.settlement?.baseline_agent_id).toBe("market-baseline");
+  });
+});
+
 describe("POST /api/admin/settle endpoint auth gate", () => {
   const saved = process.env.ADMIN_SETTLE_SECRET;
   afterEach(() => {
