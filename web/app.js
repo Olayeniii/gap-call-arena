@@ -261,11 +261,14 @@ function renderBacktest() {
 function settlementRow(s) {
   const flag = s.diverged === true ? `<span class="flag flag-diverged">DIVERGED</span>`
     : s.diverged === false ? `<span class="flag flag-ok">IN LINE</span>` : `<span class="flag flag-ok">—</span>`;
+  const thin = s.thin === true || s.liquidity_tier === "thin";
   const floor = s.floor_pass
     ? `<span class="floor-pass">PASS ${fmtUsd(s.ref_volume_usd)} / ${fmtUsd(s.settle_volume_usd)} · ${s.ref_candles}/5+${s.settle_candles}/5</span>`
-    : `<span class="floor-fail">FAIL ${fmtUsd(s.ref_volume_usd)} ref · ${s.ref_candles}/5 — NOT SCORED</span>`;
+    : thin
+      ? `<span class="floor-thin">THIN · W${s.confidence_weight ?? "—"} ${fmtUsd(s.ref_volume_usd)} ref · ${s.ref_candles}/5+${s.settle_candles}/5 — WEIGHTED ONLY</span>`
+      : `<span class="floor-fail">FAIL ${fmtUsd(s.ref_volume_usd)} ref · ${s.ref_candles}/5 — NOT SCORED</span>`;
   return `<tr>
-    <td><span class="ticker">${esc(s.ticker)}</span>${s.scored ? "" : `<span class="not-scored">NOT SCORED</span>`}</td>
+    <td><span class="ticker">${esc(s.ticker)}</span>${s.scored ? "" : thin ? `<span class="thin-flag">THIN</span>` : `<span class="not-scored">NOT SCORED</span>`}</td>
     <td class="num col-ref">${s.ref_vwap != null ? Number(s.ref_vwap).toFixed(2) : "—"}</td>
     <td class="num col-settle">${s.settle_vwap != null ? Number(s.settle_vwap).toFixed(2) : "—"}</td>
     <td class="num ${signCls(s.token_gap_pct)}"><strong>${fmtPct(s.token_gap_pct)}</strong>
@@ -296,15 +299,32 @@ function shortLabel(a) {
 }
 
 function memoPill(a) {
+  const net = a.memo_network === "mainnet" ? " · MAINNET" : " · DEVNET";
   const url = a.memo_explorer_url ||
-    (a.memo_signature ? "https://explorer.solana.com/tx/" + a.memo_signature + "?cluster=devnet" : null);
+    (a.memo_signature
+      ? "https://explorer.solana.com/tx/" + a.memo_signature +
+        (a.memo_network === "mainnet" ? "" : "?cluster=devnet")
+      : null);
   if (a.verified_before_lock === true && url)
-    return `<a class="memo-pill" href="${esc(url)}" target="_blank" rel="noopener">✓ BEFORE LOCK</a>`;
+    return `<a class="memo-pill" href="${esc(url)}" target="_blank" rel="noopener">✓ BEFORE LOCK${net}</a>`;
   if (a.verified_before_lock === false)
     return url
       ? `<a class="memo-pill memo-pill-no" href="${esc(url)}" target="_blank" rel="noopener">✕ NOT BEFORE LOCK</a>`
       : `<span class="memo-pill memo-pill-no">✕ NOT BEFORE LOCK</span>`;
   return `<span class="memo-none">—</span>`;
+}
+
+function perTickerStrip(a) {
+  if (!Array.isArray(a.per_ticker) || !a.per_ticker.length) return "";
+  const parts = a.per_ticker.map((r) =>
+    `<span class="pt-item${r.in_plain_set ? "" : " pt-thin"}">${esc(r.ticker)} ${Number(r.error_pp).toFixed(2)}${r.direction_correct ? "✓" : "✕"}${r.liquidity_tier === "thin" ? " THIN" : ""}</span>`);
+  return `<span class="per-ticker-strip">${parts.join(" ")}</span>`;
+}
+
+function trackRecordText(a) {
+  const rec = a.track_record?.combined;
+  if (!rec || rec.cumulative_mae_pp == null) return null;
+  return `${Number(rec.cumulative_mae_pp).toFixed(2)} pp · ${rec.rounds_played}R`;
 }
 
 function agentCard(a, i, settled) {
@@ -314,11 +334,13 @@ function agentCard(a, i, settled) {
     isTestAgent(a) ? "TEST · NOT SCORED" : null,
     a.mae_pp != null ? `MAE ${Number(a.mae_pp).toFixed(2)} pp` : null,
     a.delta_vs_market_pp != null ? `Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)}` : null,
+    settled && trackRecordText(a) ? `RECORD ${trackRecordText(a)}` : null,
   ].filter(Boolean).join(" · ");
   return `<article class="agent-card clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
     <div class="agent-card-top"><span class="agent-name">${esc(a.name)}</span>
       ${a.model ? `<span class="model-tag">${esc(a.model)}</span>` : ""}</div>
     <div class="agent-card-status">${esc(status)}</div>
+    ${settled ? perTickerStrip(a) : ""}
     <div class="agent-card-memo">${memoPill(a)}</div>
   </article>`;
 }
@@ -327,7 +349,7 @@ function standingsBlock(agents, round, settled) {
   if (!agents.length) return "";
   const head = settled
     ? `<tr><th>#</th><th>Agent</th><th class="num col-calls">Calls</th><th class="num">MAE pp</th>
-      <th class="num col-direction">Direction</th><th class="num">Δ vs Market</th><th>Memo proof</th><th>Before lock</th></tr>`
+      <th class="num col-direction">Direction</th><th class="num">Δ vs Market</th><th class="num col-record">Track record</th><th>Memo proof</th><th>Before lock</th></tr>`
     : `<tr><th>#</th><th>Agent</th><th>Memo proof</th><th class="col-pill">Before lock</th></tr>`;
   return `<div class="table-wrap standings-wrap"><table class="standings-table${settled ? "" : " standings-pre"}">
     <thead>${head}</thead>
@@ -357,17 +379,26 @@ function leaderboardRow(a, i, settled) {
   const d = a.delta_vs_market_pp;
   const dCls = d == null || d === 0 ? "" : d < 0 ? "delta-good" : "delta-bad";
   const agentCell = `<td><span class="agent-name">${esc(a.name)}</span>${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}${isTestAgent(a) ? `<span class="baseline-mark">TEST</span>` : ""}
-      <span class="agent-strategy">${esc(shortLabel(a))}</span></td>`;
+      <span class="agent-strategy">${esc(shortLabel(a))}</span>${settled ? perTickerStrip(a) : ""}</td>`;
   if (!settled) return `<tr class="clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
     <td class="rank">–</td>${agentCell}
     <td class="col-memo">${memo}</td><td class="col-pill">${memoPill(a)}</td></tr>`;
+  const ds = a.direction_score;
+  const dirText = ds && ds.total > 0
+    ? `${ds.correct}/${ds.total} · ${ds.pct}%`
+    : a.direction_accuracy_pct != null ? a.direction_accuracy_pct + "%" : "—";
+  const rec = a.track_record;
+  const recTitle = rec
+    ? `Live: ${rec.live.cumulative_mae_pp ?? "—"} pp over ${rec.live.rounds_played} round(s) · Backtest: ${rec.backtest.cumulative_mae_pp ?? "—"} pp over ${rec.backtest.rounds_played} round(s)`
+    : "";
   return `<tr class="clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
     <td class="rank">${!isTestAgent(a) ? (a.rank ?? i + 1) : "–"}</td>
     ${agentCell}
     <td class="num col-calls">${Array.isArray(a.calls) ? a.calls.length : "hidden"}</td>
     <td class="num mae">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</td>
-    <td class="num col-direction">${a.direction_accuracy_pct != null ? a.direction_accuracy_pct + "%" : "—"}</td>
+    <td class="num col-direction">${dirText}</td>
     <td class="num ${dCls}">${d == null ? "—" : fmtPct(d)}</td>
+    <td class="num col-record" title="${esc(recTitle)}">${trackRecordText(a) ?? "—"}</td>
     <td class="col-memo">${memo}</td><td>${memoPill(a)}</td></tr>`;
 }
 
@@ -395,16 +426,25 @@ function showAgentHistory(agentId, row, round, historyEl) {
   const actual = {};
   (round.settlement || []).forEach((s) => { actual[s.ticker] = s.token_gap_pct; });
   const hidden = !Array.isArray(agent.calls);
+  const perTicker = new Map((agent.per_ticker || []).map((r) => [r.ticker, r]));
   const rows = (agent.calls || []).map((c) => {
     const act = actual[c.ticker];
     const err = act == null ? null : Math.abs(c.predicted_pct - act);
     const dirOk = act == null ? null : (c.predicted_pct >= 0) === (act >= 0);
-    return `<tr><td><span class="ticker">${esc(c.ticker)}</span></td>
+    const pt = perTicker.get(c.ticker);
+    const thinMark = pt?.liquidity_tier === "thin"
+      ? `<span class="thin-flag">THIN · W${pt.confidence_weight}</span>`
+      : pt && !pt.in_plain_set ? `<span class="not-scored">NOT SCORED</span>` : "";
+    return `<tr><td><span class="ticker">${esc(c.ticker)}</span>${thinMark}</td>
       <td class="num ${signCls(c.predicted_pct)}">${fmtPct(c.predicted_pct)}</td>
       <td class="num ${signCls(act)}">${fmtPct(act)}</td>
       <td class="num">${err == null ? "—" : err.toFixed(2) + " pp"}</td>
       <td>${dirOk == null ? "—" : dirOk ? `<span class="up">CORRECT</span>` : `<span class="down">WRONG</span>`}</td></tr>`;
   }).join("");
+  const rec = agent.track_record;
+  const recordLine = rec && rec.combined.cumulative_mae_pp != null
+    ? `<p class="foot-note">Track record (settled rounds): ${Number(rec.combined.cumulative_mae_pp).toFixed(2)} pp over ${rec.combined.rounds_played} round(s), ${rec.combined.direction_rate_pct ?? "—"}% direction — live ${rec.live.cumulative_mae_pp ?? "—"} pp / ${rec.live.rounds_played}R, backtest ${rec.backtest.cumulative_mae_pp ?? "—"} pp / ${rec.backtest.rounds_played}R. Best ${esc(rec.combined.best_ticker || "—")}, worst ${esc(rec.combined.worst_ticker || "—")}.${agent.weighted_mae_pp != null ? ` Weighted MAE this round ${Number(agent.weighted_mae_pp).toFixed(2)} pp (thin tickers at reduced weight; ranking uses plain MAE).` : ""}</p>`
+    : "";
   const memoLine = agent.memo_signature
     ? `Memo <a href="${esc(agent.memo_explorer_url || "#")}" target="_blank" rel="noopener">${esc(agent.memo_signature)}</a>
        · block time ${esc(agent.memo_block_time_utc || "—")} · verified before lock: ${agent.verified_before_lock ? "yes" : "no"}`
@@ -422,6 +462,7 @@ function showAgentHistory(agentId, row, round, historyEl) {
       <thead><tr><th>Ticker</th><th class="num">Called</th><th class="num">Actual</th>
         <th class="num">Error</th><th>Direction</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`}
+    ${recordLine}
     <p class="foot-note">${memoLine}</p>`;
   historyEl.classList.remove("hidden");
   historyEl.querySelector(".close-btn").addEventListener("click", () => {

@@ -57,6 +57,8 @@ export interface Submission {
   memo_payload: string | null;
   memo_block_time: number | null;
   explorer_url: string | null;
+  /** Network the Memo landed on. Absent on legacy records (devnet). */
+  memo_network?: "mainnet" | "devnet";
   verified_before_lock: boolean | null;
   submitted_at: string;
   /** Set when a later resubmission supersedes this one. */
@@ -86,6 +88,13 @@ export interface SettlementTicker {
   underlying_source: string | null;
   divergence_pp: number | null;
   diverged: boolean | null;
+  /** Adaptive liquidity tier: full (floor pass), thin, or insufficient. */
+  liquidity_tier?: "full" | "thin" | "insufficient";
+  /** Confidence weight for weighted scoring (1 / 0.5 / 0.25 / null). */
+  confidence_weight?: number | null;
+  /** Visible thin flag: scored in the weighted set at reduced weight. */
+  thin?: boolean;
+  liquidity_reasons?: string[];
 }
 
 export interface SettlementAgent {
@@ -99,6 +108,8 @@ export interface SettlementAgent {
   delta_vs_market_pp: number | null;
   memo_signature: string | null;
   memo_explorer_url: string | null;
+  /** Network the Memo landed on. Absent on legacy rows (devnet). */
+  memo_network?: "mainnet" | "devnet";
   memo_block_time_utc: string | null;
   verified_before_lock: boolean | null;
   is_market_baseline: boolean;
@@ -108,6 +119,15 @@ export interface SettlementAgent {
   excluded_from_scoring: boolean;
   /** 1-based rank among scored agents; null when unscored/excluded. */
   rank: number | null;
+  /** Per-ticker error/direction breakdown (settled rounds only). */
+  per_ticker?: import("./scoring.js").PerTickerScore[];
+  /** Explicit direction score over the plain set. */
+  direction_score?: { correct: number; total: number; pct: number | null };
+  /** Supplementary confidence-weighted MAE (thin tickers at reduced weight). */
+  weighted_mae_pp?: number | null;
+  weighted_delta_vs_market_pp?: number | null;
+  /** Rolling record across settled rounds (attached at read time). */
+  track_record?: import("./scoring.js").TrackRecord;
 }
 
 export interface Settlement {
@@ -131,6 +151,8 @@ export interface Settlement {
    */
   scored_tickers?: string[];
   baseline_agent_id?: string | null;
+  /** Supplementary weighted set: common ∩ (full or thin). Plain set above governs ranking/Δ. */
+  weighted_tickers?: string[];
 }
 
 export interface RoundRecord {

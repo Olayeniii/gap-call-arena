@@ -30,6 +30,10 @@
 
 import {
   MIN_CANDLES_PER_WINDOW,
+  THIN_MIN_CANDLES_PER_WINDOW,
+  THIN_WEIGHT_HIGH,
+  THIN_WEIGHT_LOW,
+  THIN_WEIGHT_VOLUME_USD,
   VOLUME_FLOOR_USD,
   WINDOW_MINUTES,
 } from "./config.js";
@@ -126,4 +130,64 @@ export function passesVolumeFloor(ref: VwapResult, settle: VwapResult): FloorChe
     );
   }
   return { pass: reasons.length === 0, reasons };
+}
+
+export type LiquidityTier = "full" | "thin" | "insufficient";
+
+export interface LiquidityAssessment {
+  tier: LiquidityTier;
+  /** Confidence weight for weighted scoring: 1 full, 0.5/0.25 thin, null insufficient. */
+  confidenceWeight: number | null;
+  /** True when the ticker is thin (visible flag on the board). */
+  thin: boolean;
+  reasons: string[];
+}
+
+/**
+ * Adaptive liquidity tier for one ticker's two windows:
+ * - full: passes the volume floor (>= $1,000 and >= 4/5 candles in
+ *   BOTH windows) — weight 1.
+ * - thin: misses the floor but both windows still have >= 2 candles
+ *   and > $0 volume (both VWAPs computable) — weight 0.5 when the
+ *   weaker window traded >= $250, else 0.25.
+ * - insufficient: < 2 candles or zero volume in either window — no
+ *   weight, unscored everywhere.
+ * The plain MAE set still uses only the full floor (plus core
+ * tickers); thin tickers enter only the supplementary weighted MAE.
+ */
+export function assessLiquidity(ref: VwapResult, settle: VwapResult): LiquidityAssessment {
+  const floor = passesVolumeFloor(ref, settle);
+  if (floor.pass) {
+    return { tier: "full", confidenceWeight: 1, thin: false, reasons: [] };
+  }
+  const reasons = [...floor.reasons];
+  const usable =
+    ref.candlesPresent >= THIN_MIN_CANDLES_PER_WINDOW &&
+    settle.candlesPresent >= THIN_MIN_CANDLES_PER_WINDOW &&
+    ref.volumeUsd > 0 &&
+    settle.volumeUsd > 0 &&
+    ref.vwap !== null &&
+    settle.vwap !== null;
+  if (!usable) {
+    if (ref.candlesPresent < THIN_MIN_CANDLES_PER_WINDOW) {
+      reasons.push(
+        `reference window has ${ref.candlesPresent} candle(s) — fewer than ${THIN_MIN_CANDLES_PER_WINDOW}, no usable VWAP`,
+      );
+    }
+    if (settle.candlesPresent < THIN_MIN_CANDLES_PER_WINDOW) {
+      reasons.push(
+        `settlement window has ${settle.candlesPresent} candle(s) — fewer than ${THIN_MIN_CANDLES_PER_WINDOW}, no usable VWAP`,
+      );
+    }
+    if (ref.volumeUsd <= 0) reasons.push("reference window volume is $0");
+    if (settle.volumeUsd <= 0) reasons.push("settlement window volume is $0");
+    return { tier: "insufficient", confidenceWeight: null, thin: false, reasons };
+  }
+  const weakerVolume = Math.min(ref.volumeUsd, settle.volumeUsd);
+  return {
+    tier: "thin",
+    confidenceWeight: weakerVolume >= THIN_WEIGHT_VOLUME_USD ? THIN_WEIGHT_HIGH : THIN_WEIGHT_LOW,
+    thin: true,
+    reasons,
+  };
 }

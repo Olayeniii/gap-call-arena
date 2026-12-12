@@ -43,6 +43,9 @@ import {
   type Db,
   type SettlementAgent,
 } from "./db.js";
+import { enrichSettlement } from "./server.js";
+import { directionScore, trackRecordForAgent } from "./scoring.js";
+import { submissionMemoNetwork } from "./memo-network.js";
 
 export function webDataPath(): string {
   if (process.env.GAP_ARENA_LEADERBOARD_PATH) {
@@ -83,6 +86,7 @@ interface LeaderboardRound {
   tickers: string[];
   settlement?: unknown;
   scored_tickers?: string[] | null;
+  weighted_tickers?: string[] | null;
   common_called_tickers?: string[] | null;
   baseline_agent_id?: string | null;
   calls_hidden_until_lock?: string | null;
@@ -117,12 +121,36 @@ function roundToJson(db: Db, round: RoundDef, nowEpoch: number): LeaderboardRoun
       settlement.baseline_agent_id ??
       settlement.agents.find((a) => a.is_market_baseline)?.agent_id ??
       null;
-    // Enrich rows stored before the flag fields existed.
+    // Enrich rows stored before the flag fields existed, plus the
+    // scoring-depth fields (per-ticker, weighted, track record) —
+    // settled rounds only, so pre-lock privacy is untouched.
+    const enriched = enrichSettlement(settlement);
+    base.weighted_tickers = enriched.weightedTickers;
+    const recordRounds = db.settlements
+      .filter((s) => {
+        const r = [LIVE_ROUND, ...BACKTEST_ROUNDS].find((x) => x.roundId === s.round_id);
+        return !r || nowEpoch >= r.lockEpoch;
+      })
+      .map((s) => {
+        const e = enrichSettlement(s);
+        return {
+          scope: s.scope,
+          agents: s.agents.map((a) => ({
+            agent_id: a.agent_id,
+            is_test: a.is_test,
+            excluded_from_scoring: a.excluded_from_scoring,
+            per_ticker: e.perAgent.get(a.agent_id)?.per_ticker ?? [],
+          })),
+        };
+      });
     base.agents = settlement.agents.map((row, i) => {
       const agent = findAgent(db, row.agent_id);
       const isTest = row.is_test ?? isTestAgent(agent);
+      const detail = enriched.perAgent.get(row.agent_id);
+      const wMae = isTest ? null : (detail?.weighted_mae_pp ?? null);
       return {
         ...row,
+        memo_network: submissionMemoNetwork(row),
         model: row.model ?? modelForAgent(agent, row.name),
         is_market_baseline:
           row.agent_id === "market-baseline"
@@ -132,6 +160,16 @@ function roundToJson(db: Db, round: RoundDef, nowEpoch: number): LeaderboardRoun
         label: isTest ? ("TEST" as const) : null,
         excluded_from_scoring: row.excluded_from_scoring ?? isTest,
         rank: row.rank ?? (row.mae_pp !== null && !isTest ? i + 1 : null),
+        per_ticker: isTest ? [] : (detail?.per_ticker ?? []),
+        direction_score: isTest
+          ? { correct: 0, total: 0, pct: null }
+          : (row.direction_score ?? directionScore(detail?.per_ticker ?? [])),
+        weighted_mae_pp: wMae,
+        weighted_delta_vs_market_pp:
+          wMae === null || enriched.marketWeightedMae === null
+            ? null
+            : Number((wMae - enriched.marketWeightedMae).toFixed(4)),
+        track_record: isTest ? null : trackRecordForAgent(row.agent_id, recordRounds),
       };
     });
     return base;
@@ -153,6 +191,7 @@ function roundToJson(db: Db, round: RoundDef, nowEpoch: number): LeaderboardRoun
       delta_vs_market_pp: null,
       memo_signature: sub.memo_signature,
       memo_explorer_url: sub.explorer_url,
+      memo_network: submissionMemoNetwork(sub),
       memo_block_time_utc:
         sub.memo_block_time !== null && sub.memo_block_time !== undefined
           ? new Date(sub.memo_block_time * 1000).toISOString()
@@ -175,6 +214,7 @@ function roundToJson(db: Db, round: RoundDef, nowEpoch: number): LeaderboardRoun
         strategy: a.strategy,
         memo_signature: a.memo_signature,
         memo_explorer_url: a.memo_explorer_url,
+        memo_network: a.memo_network ?? submissionMemoNetwork(a),
         memo_block_time_utc: a.memo_block_time_utc,
         verified_before_lock: a.verified_before_lock,
         is_market_baseline: a.is_market_baseline,

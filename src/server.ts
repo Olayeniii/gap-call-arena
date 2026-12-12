@@ -66,13 +66,134 @@ import {
   type Db,
 } from "./db.js";
 import { loadServerKeypair, memoConnection } from "./solana.js";
+import {
+  fundedMainnetConnection,
+  loadMainnetKeypair,
+  resolveMemoNetworkConfig,
+  submissionMemoNetwork,
+  type MemoNetwork,
+} from "./memo-network.js";
 import { computeReferencePrices } from "./settle.js";
+import {
+  directionScore,
+  perTickerBreakdown,
+  trackRecordForAgent,
+  weightedMae,
+  type PerTickerScore,
+  type TickerLiquidity,
+  type TrackRecord,
+} from "./scoring.js";
+import {
+  THIN_MIN_CANDLES_PER_WINDOW,
+  THIN_WEIGHT_HIGH,
+  THIN_WEIGHT_LOW,
+  THIN_WEIGHT_VOLUME_USD,
+} from "./config.js";
+import type { Settlement, SettlementTicker } from "./db.js";
+
+/** Liquidity for a stored settlement row (older rows predate the tier fields). */
+function liquidityForStoredRow(row: SettlementTicker): TickerLiquidity {
+  if (row.liquidity_tier) {
+    return { tier: row.liquidity_tier, confidenceWeight: row.confidence_weight ?? null };
+  }
+  if (row.floor_pass) return { tier: "full", confidenceWeight: 1 };
+  const usable =
+    row.ref_candles >= THIN_MIN_CANDLES_PER_WINDOW &&
+    row.settle_candles >= THIN_MIN_CANDLES_PER_WINDOW &&
+    row.ref_volume_usd > 0 &&
+    row.settle_volume_usd > 0 &&
+    row.token_gap_pct !== null;
+  if (!usable) return { tier: "insufficient", confidenceWeight: null };
+  const weaker = Math.min(row.ref_volume_usd, row.settle_volume_usd);
+  return {
+    tier: "thin",
+    confidenceWeight: weaker >= THIN_WEIGHT_VOLUME_USD ? THIN_WEIGHT_HIGH : THIN_WEIGHT_LOW,
+  };
+}
+
+/**
+ * Per-ticker breakdown + weighted fields for a stored settlement,
+ * derived from the stored calls/gaps so rounds settled before the
+ * scoring-depth upgrade show the same fields. Plain MAE/Δ are never
+ * recomputed here — stored values stand.
+ */
+export function enrichSettlement(settlement: Settlement): {
+  weightedTickers: string[];
+  perAgent: Map<string, { per_ticker: PerTickerScore[]; weighted_mae_pp: number | null }>;
+  marketWeightedMae: number | null;
+} {
+  const plainSet = new Set(
+    settlement.scored_tickers ??
+      settlement.settlement.filter((r) => r.scored).map((r) => r.ticker),
+  );
+  const gaps = new Map<string, number>(
+    settlement.settlement
+      .filter((r) => r.token_gap_pct !== null)
+      .map((r) => [r.ticker, r.token_gap_pct as number]),
+  );
+  const liquidity = new Map<string, TickerLiquidity>(
+    settlement.settlement.map((r) => [r.ticker, liquidityForStoredRow(r)]),
+  );
+  const order = TICKERS.map((t) => t.ticker);
+  const scoredRows = settlement.agents.filter((a) => !a.is_test && !a.excluded_from_scoring);
+  const weightedTickers =
+    settlement.weighted_tickers ??
+    order.filter(
+      (t) =>
+        gaps.has(t) &&
+        liquidity.get(t)?.tier !== "insufficient" &&
+        scoredRows.every((a) => a.calls.some((c) => c.ticker === t)),
+    );
+  const perAgent = new Map<string, { per_ticker: PerTickerScore[]; weighted_mae_pp: number | null }>();
+  for (const row of settlement.agents) {
+    const breakdown =
+      row.per_ticker ?? perTickerBreakdown(row.calls, gaps, plainSet, liquidity, order);
+    perAgent.set(row.agent_id, {
+      per_ticker: breakdown,
+      weighted_mae_pp:
+        row.weighted_mae_pp ??
+        weightedMae(breakdown.filter((r) => weightedTickers.includes(r.ticker))),
+    });
+  }
+  const baseline = settlement.agents.find((a) => a.is_market_baseline);
+  return {
+    weightedTickers,
+    perAgent,
+    marketWeightedMae: baseline ? (perAgent.get(baseline.agent_id)?.weighted_mae_pp ?? null) : null,
+  };
+}
+
+/** Rolling track records from settled, non-hidden rounds only. */
+function trackRecords(db: Db, hiddenRound: (roundId: string) => boolean): Map<string, TrackRecord> {
+  const rounds = db.settlements
+    .filter((s) => !hiddenRound(s.round_id))
+    .map((s) => {
+      const enriched = enrichSettlement(s);
+      return {
+        scope: s.scope,
+        agents: s.agents.map((a) => ({
+          agent_id: a.agent_id,
+          is_test: a.is_test,
+          excluded_from_scoring: a.excluded_from_scoring,
+          per_ticker: enriched.perAgent.get(a.agent_id)?.per_ticker ?? [],
+        })),
+      };
+    });
+  const out = new Map<string, TrackRecord>();
+  for (const agent of db.agents) {
+    out.set(agent.agent_id, trackRecordForAgent(agent.agent_id, rounds));
+  }
+  out.set("market-baseline", trackRecordForAgent("market-baseline", rounds));
+  return out;
+}
 
 export interface MemoWriteResult {
   signature: string;
   explorer_url: string;
   blockTime: number | null | undefined;
   payload: string;
+  /** Network the Memo landed on (absent in older fakes = devnet). */
+  network?: MemoNetwork;
 }
 
 export type MemoWriter = (
@@ -81,12 +202,42 @@ export type MemoWriter = (
   calls: CallInput[],
 ) => Promise<MemoWriteResult>;
 
-/** Default Memo writer: Builder B's writeMemo over the server keypair. */
+/**
+ * Default Memo writer. Devnet unless mainnet is explicitly enabled
+ * (MEMO_MAINNET_ENABLED=true with a configured signer — see
+ * memo-network.ts). Mainnet enabled + unfunded fails loudly; it never
+ * falls back to a devnet Memo.
+ */
 export async function defaultMemoWriter(
   roundId: string,
   agentId: string,
   calls: CallInput[],
 ): Promise<MemoWriteResult> {
+  const config = resolveMemoNetworkConfig();
+  const payload = buildMemoPayload(roundId, agentId, calls);
+  if (config.network === "mainnet") {
+    const keypair = loadMainnetKeypair();
+    if (!keypair) {
+      throw new Error(
+        "Mainnet Memo is enabled but no mainnet signer is configured — " +
+          "set MEMO_MAINNET_SIGNER_SECRET in the server environment.",
+      );
+    }
+    const { connection } = await fundedMainnetConnection(config, keypair);
+    const result = await writeMemo({
+      connection,
+      keypair,
+      payload,
+      network: "mainnet",
+    });
+    return {
+      signature: result.signature,
+      explorer_url: result.explorer_url,
+      blockTime: result.blockTime,
+      payload: result.payload,
+      network: "mainnet",
+    };
+  }
   const keypair = loadServerKeypair();
   if (!keypair) {
     throw new Error(
@@ -95,17 +246,18 @@ export async function defaultMemoWriter(
         "must pass before the first submission.",
     );
   }
-  const payload = buildMemoPayload(roundId, agentId, calls);
   const result = await writeMemo({
     connection: memoConnection(),
     keypair,
     payload,
+    network: "devnet",
   });
   return {
     signature: result.signature,
     explorer_url: result.explorer_url,
     blockTime: result.blockTime,
     payload: result.payload,
+    network: "devnet",
   };
 }
 
@@ -379,6 +531,7 @@ export class ArenaService {
       memo_payload: memo.payload,
       memo_block_time: memo.blockTime ?? null,
       explorer_url: memo.explorer_url,
+      memo_network: memo.network ?? "devnet",
       verified_before_lock: verifiedBeforeLock,
       submitted_at: new Date(this.nowMs()).toISOString(),
       superseded_by: null,
@@ -391,6 +544,7 @@ export class ArenaService {
       calls: normalised,
       memo_signature: memo.signature,
       explorer_url: memo.explorer_url,
+      memo_network: memo.network ?? "devnet",
       memo_block_time: memo.blockTime ?? null,
       verified_before_lock: verifiedBeforeLock,
       is_market_baseline: isBaselineAgent(agent),
@@ -428,11 +582,19 @@ export class ArenaService {
     if (settlement && !hidden) {
       // Enrich stored rows (older settlements predate the flag fields)
       // from the agent records — the flag on the record is the truth.
+      const enriched = enrichSettlement(settlement);
+      const records = trackRecords(db, (rid) => {
+        const r = findRound(rid);
+        return r ? this.callsHidden(r) : false;
+      });
       const agents = settlement.agents.map((row, i) => {
         const agent = findAgent(db, row.agent_id);
         const isTest = row.is_test ?? isTestAgent(agent);
+        const detail = enriched.perAgent.get(row.agent_id);
+        const wMae = isTest ? null : (detail?.weighted_mae_pp ?? null);
         return {
           ...row,
+          memo_network: submissionMemoNetwork(row),
           model: row.model ?? modelForAgent(agent, row.name),
           is_market_baseline:
             row.agent_id === "market-baseline"
@@ -442,6 +604,16 @@ export class ArenaService {
           label: isTest ? "TEST" : null,
           excluded_from_scoring: row.excluded_from_scoring ?? isTest,
           rank: row.rank ?? (row.mae_pp !== null && !isTest ? i + 1 : null),
+          per_ticker: isTest ? [] : (detail?.per_ticker ?? []),
+          direction_score: isTest
+            ? { correct: 0, total: 0, pct: null }
+            : (row.direction_score ?? directionScore(detail?.per_ticker ?? [])),
+          weighted_mae_pp: wMae,
+          weighted_delta_vs_market_pp:
+            wMae === null || enriched.marketWeightedMae === null
+              ? null
+              : Number((wMae - enriched.marketWeightedMae).toFixed(4)),
+          track_record: isTest ? null : (records.get(row.agent_id) ?? null),
         };
       });
       return {
@@ -456,6 +628,9 @@ export class ArenaService {
         scored_tickers:
           settlement.scored_tickers ??
           settlement.settlement.filter((r) => r.scored).map((r) => r.ticker),
+        weighted_tickers: enriched.weightedTickers,
+        weighted_note:
+          "Supplementary: weighted_mae_pp counts thin tickers (usable data below the full $1,000/4-candle floor) at 0.5/0.25 confidence weight over weighted_tickers. Ranking and delta_vs_market_pp stay on the plain scored_tickers set.",
         baseline_agent_id:
           settlement.baseline_agent_id ??
           agents.find((a) => a.is_market_baseline)?.agent_id ??
@@ -485,6 +660,7 @@ export class ArenaService {
         delta_vs_market_pp: null,
         memo_signature: sub.memo_signature,
         memo_explorer_url: sub.explorer_url,
+        memo_network: submissionMemoNetwork(sub),
         memo_block_time_utc:
           sub.memo_block_time !== null && sub.memo_block_time !== undefined
             ? new Date(sub.memo_block_time * 1000).toISOString()
@@ -514,6 +690,7 @@ export class ArenaService {
           strategy: r.strategy,
           memo_signature: r.memo_signature,
           memo_explorer_url: r.memo_explorer_url,
+          memo_network: r.memo_network,
           memo_block_time_utc: r.memo_block_time_utc,
           verified_before_lock: r.verified_before_lock,
           is_market_baseline: r.is_market_baseline,
@@ -560,6 +737,7 @@ export class ArenaService {
           superseded: s.superseded_by !== null,
           memo_signature: s.memo_signature,
           explorer_url: s.explorer_url,
+          memo_network: submissionMemoNetwork(s),
           memo_block_time_utc:
             s.memo_block_time !== null && s.memo_block_time !== undefined
               ? new Date(s.memo_block_time * 1000).toISOString()
@@ -593,6 +771,10 @@ export class ArenaService {
               actuals[c.ticker] === null || actuals[c.ticker] === undefined
                 ? null
                 : Number(Math.abs(c.predicted_pct - (actuals[c.ticker] as number)).toFixed(4)),
+            direction_correct:
+              actuals[c.ticker] === null || actuals[c.ticker] === undefined
+                ? null
+                : (c.predicted_pct >= 0) === ((actuals[c.ticker] as number) >= 0),
           })),
         };
       });
@@ -603,14 +785,26 @@ export class ArenaService {
       })
       .map((st) => {
         const row = st.agents.find((a) => a.agent_id === agentId);
-        return row
-          ? {
-              round_id: st.round_id,
-              mae_pp: row.mae_pp,
-              direction_accuracy_pct: row.direction_accuracy_pct,
-              delta_vs_market_pp: row.delta_vs_market_pp,
-            }
-          : undefined;
+        if (!row) return undefined;
+        const enriched = enrichSettlement(st);
+        const detail = enriched.perAgent.get(agentId);
+        const wMae = detail?.weighted_mae_pp ?? null;
+        return {
+          round_id: st.round_id,
+          scope: st.scope,
+          label: st.label,
+          mae_pp: row.mae_pp,
+          direction_accuracy_pct: row.direction_accuracy_pct,
+          direction_score: row.direction_score ?? directionScore(detail?.per_ticker ?? []),
+          delta_vs_market_pp: row.delta_vs_market_pp,
+          weighted_mae_pp: wMae,
+          weighted_delta_vs_market_pp:
+            wMae === null || enriched.marketWeightedMae === null
+              ? null
+              : Number((wMae - enriched.marketWeightedMae).toFixed(4)),
+          per_ticker: detail?.per_ticker ?? [],
+          rank: row.rank,
+        };
       })
       .filter((a): a is NonNullable<typeof a> => a !== undefined);
     return {
@@ -623,6 +817,14 @@ export class ArenaService {
       label: isTestAgent(agent) ? "TEST" : null,
       excluded_from_scoring: isTestAgent(agent),
       created_at: agent.created_at,
+      // Settled rounds only — a hidden (pre-lock) round contributes
+      // nothing, so no current-round call value can leak through it.
+      track_record: isTestAgent(agent)
+        ? null
+        : (trackRecords(db, (rid) => {
+            const r = findRound(rid);
+            return r ? this.callsHidden(r) : false;
+          }).get(agentId) ?? null),
       submissions,
       settlements,
       data_by: DATA_BY,
@@ -727,7 +929,7 @@ export function createMcpServer(service: ArenaService): McpServer {
 
   server.tool(
     "get_leaderboard",
-    "Leaderboard for a round, ranked by MAE (direction breaks ties). Before lock, calls are hidden: only agent name, model, strategy label, Memo signature and block time are returned (no calls/predicted_pct); after lock, calls are returned. Settled rounds include token-vs-underlying gaps and DIVERGED flags. Backtest rounds are labelled BACKTEST and never count toward the live score.",
+    "Leaderboard for a round, ranked by MAE (direction breaks ties). Before lock, calls are hidden: only agent name, model, strategy label, Memo signature and block time are returned (no calls/predicted_pct); after lock, calls are returned. Settled rounds include token-vs-underlying gaps, DIVERGED flags, per-ticker breakdowns, an explicit direction score, supplementary confidence-weighted MAE (thin tickers at reduced weight; ranking stays on plain MAE), and each agent's rolling track record across settled rounds (live/backtest split). Backtest rounds are labelled BACKTEST and never count toward the live score.",
     {
       scope: z.enum(["live", "backtest"]).optional(),
       round_id: z.string().optional(),
@@ -743,7 +945,7 @@ export function createMcpServer(service: ArenaService): McpServer {
 
   server.tool(
     "get_agent_history",
-    "One agent's submissions and settlements: per-ticker called gap vs actual gap, Memo signatures, verified-before-lock. Before a round locks, its calls are hidden (Memo signature and block time only).",
+    "One agent's submissions and settlements: per-ticker called gap vs actual gap with error and direction hit, Memo signatures, verified-before-lock, plus a rolling track record across settled rounds (live/backtest split; pre-lock rounds contribute nothing). Before a round locks, its calls are hidden (Memo signature and block time only).",
     { agent_id: z.string() },
     async ({ agent_id }) => {
       try {

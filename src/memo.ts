@@ -61,11 +61,15 @@ export interface WriteMemoOptions {
   payload: MemoPayload | string;
   /** Defaults to "confirmed". */
   commitment?: "confirmed" | "finalized";
+  /** Network the connection points at; sets the explorer URL. Default devnet. */
+  network?: "mainnet" | "devnet";
 }
 
 export interface MemoResult {
   signature: string;
   explorer_url: string;
+  /** Network the Memo landed on. */
+  network: "mainnet" | "devnet";
   /** Block time (unix seconds) from the confirmed transaction, if known. */
   blockTime: number | null | undefined;
   /** Slot the transaction landed in, if known. */
@@ -122,7 +126,9 @@ export function encodeMemoPayload(payload: MemoPayload | string): string {
 
 /** Explorer URL for a signature on a given cluster (default devnet). */
 export function explorerUrl(signature: string, cluster = "devnet"): string {
-  return `https://explorer.solana.com/tx/${signature}?cluster=${cluster}`;
+  return cluster === "mainnet" || cluster === "mainnet-beta"
+    ? `https://explorer.solana.com/tx/${signature}`
+    : `https://explorer.solana.com/tx/${signature}?cluster=${cluster}`;
 }
 
 /**
@@ -134,6 +140,7 @@ export async function writeMemo({
   keypair,
   payload,
   commitment = "confirmed",
+  network = "devnet",
 }: WriteMemoOptions): Promise<MemoResult> {
   const text = encodeMemoPayload(payload);
   const ix = new TransactionInstruction({
@@ -157,7 +164,8 @@ export async function writeMemo({
   });
   return {
     signature,
-    explorer_url: explorerUrl(signature),
+    explorer_url: explorerUrl(signature, network),
+    network,
     blockTime: parsed?.blockTime ?? null,
     slot: parsed?.slot ?? 0,
     payload: text,

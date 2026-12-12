@@ -142,6 +142,21 @@ export const VOLUME_FLOOR_USD = 1000;
 export const MIN_CANDLES_PER_WINDOW = 4;
 export const WINDOW_MINUTES = 5;
 
+/**
+ * Adaptive liquidity tiers (supplementary weighted scoring only — the
+ * plain MAE set above is unchanged). A ticker that misses the full
+ * floor but still has usable data in BOTH windows (>= 2 candles and
+ * > $0 volume each, so both VWAPs exist) is "thin": it joins the
+ * weighted set with a confidence weight instead of vanishing. The
+ * weight is set by the weaker window's volume: >= $250 → 0.5, else
+ * 0.25. Below 2 candles or zero volume in either window the ticker is
+ * "insufficient" and stays unscored everywhere, with the reason shown.
+ */
+export const THIN_MIN_CANDLES_PER_WINDOW = 2;
+export const THIN_WEIGHT_HIGH = 0.5;
+export const THIN_WEIGHT_LOW = 0.25;
+export const THIN_WEIGHT_VOLUME_USD = 250;
+
 /** DIVERGED flag threshold (design change 3): |token − underlying| >= 2.0 pp. */
 export const DIVERGENCE_THRESHOLD_PP = 2.0;
 

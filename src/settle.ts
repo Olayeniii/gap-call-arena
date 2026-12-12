@@ -52,13 +52,23 @@ import {
   UNDERLYING_SOURCE,
 } from "./underlying.js";
 import {
+  assessLiquidity,
   computeVwap,
   gapPct,
   passesVolumeFloor,
   windowTimestamps,
   type Candle,
+  type LiquidityAssessment,
 } from "./vwap.js";
-import { commonScoredTickers, computeDivergence, scoreAgent } from "./scoring.js";
+import {
+  commonScoredTickers,
+  computeDivergence,
+  directionScore,
+  perTickerBreakdown,
+  scoreAgent,
+  weightedMae,
+  type TickerLiquidity,
+} from "./scoring.js";
 import {
   findAgent,
   isBaselineAgent,
@@ -72,6 +82,7 @@ import {
   type SettlementAgent,
   type SettlementTicker,
 } from "./db.js";
+import { submissionMemoNetwork } from "./memo-network.js";
 
 export interface RoundPrices {
   ticker: string;
@@ -79,6 +90,7 @@ export interface RoundPrices {
   settle: ReturnType<typeof computeVwap>;
   floorPass: boolean;
   floorReasons: string[];
+  liquidity: LiquidityAssessment;
   scored: boolean;
   tokenGapPct: number | null;
   /** Summary of the sources that actually served both windows. */
@@ -128,6 +140,7 @@ export async function computeRoundPrices(
       settle,
       floorPass: floor.pass,
       floorReasons: floor.reasons,
+      liquidity: assessLiquidity(ref, settle),
       // Core tickers (NVDAx/TSLAx/SPYx) are always scored; MSFTx/AAPLx
       // only when they pass the volume floor in BOTH windows. The floor
       // result is still reported for core tickers.
@@ -246,6 +259,33 @@ export async function settleRound(
     scoredTickers.map((t) => [t, gapByTicker.get(t) as number]),
   );
 
+  // Supplementary weighted set: common ∩ (full or thin). Thin tickers
+  // (usable data, below the full floor) count here at reduced weight;
+  // the plain set above still governs MAE, ranking and Δ vs Market.
+  const liquidityByTicker = new Map<string, TickerLiquidity>(
+    prices.map((p) => [
+      p.ticker,
+      { tier: p.liquidity.tier, confidenceWeight: p.liquidity.confidenceWeight },
+    ]),
+  );
+  const weightedEligible = new Set<string>(
+    prices
+      .filter((p) => p.liquidity.tier !== "insufficient" && p.tokenGapPct !== null)
+      .map((p) => p.ticker),
+  );
+  const weightedTickers = commonScoredTickers(
+    scoredSubs.map((sub) => sub.calls),
+    weightedEligible,
+    TICKERS.map((t) => t.ticker),
+  );
+  const allGaps = new Map<string, number>(
+    prices
+      .filter((p) => p.tokenGapPct !== null)
+      .map((p) => [p.ticker, p.tokenGapPct as number]),
+  );
+  const plainSet = new Set(scoredTickers);
+  const tickerOrder = TICKERS.map((t) => t.ticker);
+
   const settlementTickers: SettlementTicker[] = [];
   for (const price of prices) {
     const t = TICKERS.find((x) => x.ticker === price.ticker) as (typeof TICKERS)[number];
@@ -288,6 +328,10 @@ export async function settleRound(
       underlying_source: underlyingGapPct === null ? null : UNDERLYING_SOURCE,
       divergence_pp: div.divergencePp,
       diverged: div.diverged,
+      liquidity_tier: price.liquidity.tier,
+      confidence_weight: price.liquidity.confidenceWeight,
+      thin: price.liquidity.thin,
+      liquidity_reasons: price.liquidity.reasons,
     });
   }
 
@@ -327,10 +371,27 @@ export async function settleRound(
   const syntheticScore = baselineSub ? null : scoreAgent(marketCalls, actualGaps);
   const marketMae = baselineScore ? baselineScore.maePp : (syntheticScore as NonNullable<typeof syntheticScore>).maePp;
 
+  // Weighted baseline (supplementary): Market's weighted MAE over the
+  // weighted set, from the same calls that produce its plain MAE.
+  const baselineCallsForWeighted = baselineSub ? baselineSub.calls : marketCalls;
+  const marketWeightedMae = weightedMae(
+    perTickerBreakdown(
+      baselineCallsForWeighted.filter((c) => weightedTickers.includes(c.ticker)),
+      allGaps,
+      plainSet,
+      liquidityByTicker,
+      tickerOrder,
+    ),
+  );
+
   const agents: SettlementAgent[] = [];
   for (const sub of scoredSubs) {
     const agent = findAgent(db, sub.agent_id) as NonNullable<ReturnType<typeof findAgent>>;
     const score = scoreAgent(sub.calls, actualGaps);
+    const breakdown = perTickerBreakdown(sub.calls, allGaps, plainSet, liquidityByTicker, tickerOrder);
+    const wMae = weightedMae(
+      breakdown.filter((r) => weightedTickers.includes(r.ticker)),
+    );
     agents.push({
       agent_id: agent.agent_id,
       name: agent.name,
@@ -347,6 +408,7 @@ export async function settleRound(
           : Number((score.maePp - marketMae).toFixed(4)),
       memo_signature: sub.memo_signature,
       memo_explorer_url: sub.explorer_url,
+      memo_network: submissionMemoNetwork(sub),
       memo_block_time_utc:
         sub.memo_block_time !== null && sub.memo_block_time !== undefined
           ? new Date(sub.memo_block_time * 1000).toISOString()
@@ -357,6 +419,13 @@ export async function settleRound(
       label: null,
       excluded_from_scoring: false,
       rank: null,
+      per_ticker: breakdown,
+      direction_score: directionScore(breakdown),
+      weighted_mae_pp: wMae,
+      weighted_delta_vs_market_pp:
+        wMae === null || marketWeightedMae === null
+          ? null
+          : Number((wMae - marketWeightedMae).toFixed(4)),
     });
   }
 
@@ -382,6 +451,12 @@ export async function settleRound(
       label: null,
       excluded_from_scoring: false,
       rank: null,
+      per_ticker: perTickerBreakdown(marketCalls, allGaps, plainSet, liquidityByTicker, tickerOrder),
+      direction_score: directionScore(
+        perTickerBreakdown(marketCalls, allGaps, plainSet, liquidityByTicker, tickerOrder),
+      ),
+      weighted_mae_pp: marketWeightedMae,
+      weighted_delta_vs_market_pp: marketWeightedMae === null ? null : 0,
     });
   }
 
@@ -414,6 +489,7 @@ export async function settleRound(
       delta_vs_market_pp: null,
       memo_signature: sub.memo_signature,
       memo_explorer_url: sub.explorer_url,
+      memo_network: submissionMemoNetwork(sub),
       memo_block_time_utc:
         sub.memo_block_time !== null && sub.memo_block_time !== undefined
           ? new Date(sub.memo_block_time * 1000).toISOString()
@@ -452,6 +528,7 @@ export async function settleRound(
       ? "Market baseline = the flagged Market agent's submitted call (re-seeded near lock from the current-implied gap); delta_vs_market_pp is each agent's MAE minus Market's MAE on scored_tickers."
       : "Market baseline = synthetic row from the 5-minute VWAP ending at the lock minute (Mon 01:00 UTC) implied gap per ticker (no baseline agent submitted).",
     scored_tickers: scoredTickers,
+    weighted_tickers: weightedTickers,
     baseline_agent_id: baselineSub ? baselineSub.agent_id : "market-baseline",
   };
   upsertSettlement(db, settlement);
