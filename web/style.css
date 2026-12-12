@@ -1,4 +1,4 @@
-/* Gap Call Arena — Floodlit Scoreboard. See DESIGN-SYSTEM.md. Flat, sharp, dense.
+/* Gap Call Arena — Broadsheet Light. See DESIGN-SYSTEM.md. Flat, sharp, dense.
    Fonts self-hosted (OFL: Anton, Space Grotesk, IBM Plex Mono) so the board
    renders identically offline, in screenshots, and on Vercel. */
 @font-face{font-family:"Anton";src:url("fonts/Anton-400.woff2") format("woff2");font-weight:400;font-display:swap}
@@ -7,11 +7,12 @@
 @font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-500.woff2") format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-600.woff2") format("woff2");font-weight:600;font-display:swap}
 :root{
-  --board:#0E0F0C; --panel:#161813; --panel-2:#1D2019;
-  --line:#2C2F26; --line-strong:#45493B;
-  --paper:#F2EFE4; --muted:#A3A493; --faint:#8F9180;
-  --signal:#FF5C1A; --signal-ink:#160B04;
-  --up:#9BD45A; --down:#FF7A4D;
+  --board:#F4F1E6; --panel:#FBF8EF; --panel-2:#EFE9D8;
+  --line:#D9D3BE; --line-strong:#B4AC8E;
+  --paper:#16233F; --muted:#47536E; --faint:#5C6780;
+  --signal:#8A5C05; --signal-ink:#FBF8EF;
+  --amber:#F5B83D; --navy:#0B1426;
+  --up:#1E7A34; --down:#B93425;
   --display:"Anton",Impact,sans-serif;
   --body:"Space Grotesk",system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,monospace;
@@ -43,7 +44,7 @@ code{font-family:var(--mono);font-size:.92em}
   border-bottom:3px solid var(--paper);max-width:1440px;margin:0 auto}
 .mast-title{padding:22px 32px 18px;border-right:1px solid var(--line)}
 .mast-brand{display:flex;align-items:center;gap:16px;margin:0 0 14px;min-width:0}
-.mast-mark{height:34px;width:auto;flex:none}
+.mast-mark{height:38px;width:auto;flex:none;background:var(--navy);padding:7px 9px;border-radius:6px}
 .mast-brand .kicker{margin:0;flex:1 1 auto;min-width:0}
 .kicker{margin:0 0 10px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;
   text-transform:uppercase;color:var(--signal)}
@@ -55,7 +56,7 @@ h1{margin:0;font-family:var(--display);font-weight:400;text-transform:uppercase;
 .clock-top{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;
   letter-spacing:.14em;text-transform:uppercase}
 .live-dot{width:9px;height:9px;border-radius:50%;background:var(--signal);flex:none;
-  box-shadow:0 0 0 4px rgba(255,92,26,.18)}
+  box-shadow:0 0 0 4px rgba(138,92,5,.22)}
 .live-dot.idle{background:var(--faint);box-shadow:none}
 .clock-round{margin-left:auto;color:var(--muted)}
 .clock-label{margin-top:14px;font-family:var(--mono);font-size:11px;letter-spacing:.18em;
@@ -156,7 +157,7 @@ tr:first-child .rank{color:var(--signal)}
 .delta-good{color:var(--up);font-weight:600}.delta-bad{color:var(--down)}
 .memo-none,.faint{color:var(--faint);font-family:var(--mono);font-size:12.5px}
 .flag{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.1em;padding:2px 7px}
-.flag-diverged{background:var(--down);color:#1A0700}
+.flag-diverged{background:var(--down);color:#FBF8EF}
 .flag-ok{color:var(--faint);border:1px solid var(--line-strong)}
 .floor-pass{color:var(--muted);font-family:var(--mono);font-size:12px}
 .floor-fail{color:var(--down);font-family:var(--mono);font-size:12px}
@@ -463,7 +464,7 @@ a.memo-pill-no:hover{color:var(--board);background:var(--down)}
 .form-cell{min-width:180px}
 .form-svg{display:block;width:100%;max-width:220px;height:46px}
 .form-card-line .form-svg,.dark-band .form-svg,.history-form .form-svg{max-width:none}
-.form-centre{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}
+.form-centre{stroke:var(--line-strong);stroke-width:1;stroke-dasharray:2 3}
 .form-axis{font-family:var(--mono);font-size:7px;fill:var(--faint);letter-spacing:.08em}
 .form-line-lit{fill:none;stroke:var(--paper);stroke-width:2}
 .form-line-ref{fill:none;stroke:var(--paper);stroke-width:1.5}
@@ -507,20 +508,30 @@ a.memo-pill-no:hover{color:var(--board);background:var(--down)}
 .history-form .form-svg{max-width:420px}
 .history-form .foot-note{margin:8px 0 0}
 
-/* All-dark band (pre-settlement live board) — the lead instrument */
-.dark-band{border:2px solid var(--paper);background:var(--panel);padding:26px 24px 10px;margin:22px 0 24px}
+/* All-dark band (pre-settlement live board) — the lead instrument.
+   Inverted navy on the paper board; white/amber inside. */
+.dark-band{border:2px solid var(--navy);background:var(--navy);color:#F4F1E6;padding:26px 24px 10px;margin:22px 0 24px}
 .dark-band-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.dark-band-title{font-family:var(--display);font-size:34px;letter-spacing:.02em;text-transform:uppercase;color:var(--paper)}
-.dark-band-sub{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dark-band-title{font-family:var(--display);font-size:34px;letter-spacing:.02em;text-transform:uppercase;color:#FFFFFF}
+.dark-band-sub{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#A9B4CC}
 .dark-band .form-svg{height:56px;margin-top:8px}
-.dark-band-note{font-size:13.5px;color:var(--muted);margin:6px 0 4px}
-.dark-band-note strong{color:var(--signal)}
-.roster{margin-top:10px;border-top:1px solid var(--line)}
-.roster-row{display:flex;align-items:center;gap:14px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;min-width:0}
-.roster-row:hover,.roster-row.selected{background:var(--panel-2)}
-.roster-row.selected{box-shadow:inset 3px 0 0 var(--signal)}
-.roster-name{font-weight:700;color:var(--paper);min-width:0;overflow-wrap:break-word}
-.roster-meta{flex:1;font-family:var(--mono);font-size:11px;color:var(--faint);min-width:0;overflow-wrap:break-word}
+.dark-band .form-dark-line{stroke:#A9B4CC}
+.dark-band .form-axis{fill:#A9B4CC}
+.dark-band .lamp-dark-end{stroke:#C9D2E4}
+.dark-band-note{font-size:13.5px;color:#C9D2E4;margin:6px 0 4px}
+.dark-band-note strong{color:var(--amber)}
+.dark-band .memo-pill{color:#7ED492;border-color:#7ED492}
+.dark-band a.memo-pill:hover{color:var(--navy);background:#7ED492}
+.dark-band .memo-pill-no{color:#FF9D8A;border-color:#FF9D8A}
+.dark-band a.memo-pill-no:hover{color:var(--navy);background:#FF9D8A}
+.dark-band .verify-btn{color:#FFFFFF;border-color:rgba(255,255,255,.45)}
+.dark-band .verify-btn:hover{background:#FFFFFF;color:var(--navy)}
+.roster{margin-top:10px;border-top:1px solid rgba(255,255,255,.16)}
+.roster-row{display:flex;align-items:center;gap:14px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.16);cursor:pointer;min-width:0}
+.roster-row:hover,.roster-row.selected{background:#16233F}
+.roster-row.selected{box-shadow:inset 3px 0 0 var(--amber)}
+.roster-name{font-weight:700;color:#FFFFFF;min-width:0;overflow-wrap:break-word}
+.roster-meta{flex:1;font-family:var(--mono);font-size:11px;color:#A9B4CC;min-width:0;overflow-wrap:break-word}
 .roster-proof{flex:none;display:flex;align-items:center}
 @media(max-width:640px){
   .dark-band{padding:16px 14px 6px}

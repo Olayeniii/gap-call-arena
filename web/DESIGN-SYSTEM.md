@@ -14,10 +14,14 @@ the product is the MCP server, the Memo proof, and the scoring.
 
 ## Visual style name
 
-**Floodlit Scoreboard** — stadium LED board grammar (huge condensed
-numerals, rank rows, a ticker tape) crossed with a trading terminal
-(hairline rules, mono figures, status lights). Flat colour, sharp corners,
-heavy rules. No gradients, no soft card stack, no centred column.
+**Broadsheet Light** (Palette C, picked by Esta 2026-12-12) — the
+scoreboard grammar (huge condensed numerals, rank rows, a ticker tape)
+printed on paper: editorial broadsheet sports pages crossed with a
+trading terminal (hairline rules, mono figures, status lights). Flat
+colour, sharp corners, heavy rules. No gradients, no soft card stack,
+no centred column. The previous near-black/orange Floodlit palette was
+retired because it matched Ratio's volcanic scheme; Gap does not wear
+Ratio's colours.
 
 Real references borrowed for grammar, not branding:
 
@@ -30,25 +34,36 @@ Real references borrowed for grammar, not branding:
 
 ## Colour palette (hex)
 
-One strong accent, data colours only for sign/flag, warm neutrals.
+Broadsheet Light: paper ground, ink navy text, one deepened amber
+signal, data colours only for sign/flag. Contrast on paper (`#F4F1E6`):
+ink 13.8:1, muted 6.8:1, faint 5.0:1, signal 5.1:1, up 4.8:1,
+down 5.2:1 — all AA for body text. Brand amber `#F5B83D` is only
+~1.6:1 on paper, so it is reserved for large/non-text accents and
+for text inside the navy band (10.3:1 there).
 
 | Token | Hex | Role |
 |---|---|---|
-| `--board` | `#0E0F0C` | page ground (warm near-black, not slate) |
-| `--panel` | `#161813` | raised board surface |
-| `--panel-2` | `#1D2019` | row hover / inset |
-| `--line` | `#2C2F26` | hairline rules |
-| `--line-strong` | `#45493B` | heavy rules |
-| `--paper` | `#F2EFE4` | primary text (warm off-white) |
-| `--muted` | `#A3A493` | secondary text |
-| `--faint` | `#6E7060` | labels, disabled |
-| `--signal` | `#FF5C1A` | THE accent: lock, live, rank 1, tape |
-| `--signal-ink` | `#160B04` | text on signal |
-| `--up` | `#9BD45A` | positive gap / correct direction |
-| `--down` | `#FF7A4D` | negative gap / wrong / diverged |
+| `--board` | `#F4F1E6` | page ground (paper) |
+| `--panel` | `#FBF8EF` | raised board surface |
+| `--panel-2` | `#EFE9D8` | row hover / inset |
+| `--line` | `#D9D3BE` | hairline rules |
+| `--line-strong` | `#B4AC8E` | heavy rules |
+| `--paper` | `#16233F` | primary text (ink navy) |
+| `--muted` | `#47536E` | secondary text |
+| `--faint` | `#5C6780` | labels, disabled |
+| `--signal` | `#8A5C05` | THE accent (deepened amber): lock, live, rank 1 |
+| `--signal-ink` | `#FBF8EF` | text on signal |
+| `--amber` | `#F5B83D` | brand amber: large/non-text accents, navy-band text |
+| `--navy` | `#0B1426` | inverted ALL DARK band, logo chip |
+| `--up` | `#1E7A34` | positive gap / correct direction |
+| `--down` | `#B93425` | negative gap / wrong / diverged |
 
-No purple, no cyan, no gradient anywhere. Colour means something:
-orange = live/lock, green/red = sign of a number, everything else neutral.
+The ALL DARK band is inverted navy (`#0B1426`) with white/amber
+inside — the one dark instrument on the paper board. Form Line lamps
+on paper: filled = ink navy, hollow = outlined, FLOODLIT = deepened
+signal. No purple, no cyan, no gradient anywhere. Colour means
+something: amber = live/lock, green/red = sign of a number,
+everything else neutral.
 
 ## Type pairing
 
@@ -123,26 +138,33 @@ applied — it targets landing/company sites, not dense scoreboards.
 
 ## Logo + footer (2026-12-12)
 
-Floodlit Scoreboard design (pill-fix state), with two additions:
+Broadsheet Light design, with two additions:
 
-- **Corrected mark in the masthead.** `web/logo-mark.svg` +
-  `web/favicon.svg` are the board-measured corrected reconstruction
-  from commit e52c806: two stepped offset blocks, amber #F5B83D
-  upper-right, white lower-left, viewBox 336×197, measured from the
-  approved identity board 01 — Gap / Offset primary mark. The brand
-  package SVG/PNG masters are flawed (white lower block collapsed to
-  a sliver) and must not be used; neither must the corrected-package
-  sliver artwork. Mark sits left of the kicker at 34px height with
-  clear space; Floodlit palette otherwise unchanged.
+- **Final brand package v1.0 in the masthead.** Assets are the real
+  01 — Gap / Offset artwork from the approved final brand package
+  (raster-faithful crops of the approved identity board): two angular
+  offset blocks, amber #F5B83D upper, white lower, navy #0B1426.
+  `web/logo-mark.png` (466×263, transparent) is the symbol cropped
+  from the package's 2x primary lockup with the navy background keyed
+  to transparency and edges decontaminated; its silhouette was
+  verified against the board symbol before shipping (silhouette IoU
+  0.96 vs the board crop). The masthead mark sits on a navy chip so
+  the white block stays visible on paper. Favicon set
+  (`favicon.ico`, `icon-192.png`, `icon-512.png`,
+  `apple-touch-icon.png`) comes from the package's navy app icon.
+  `web/og-image.png` (1200×630) and `web/logo-lockup.png` carry the
+  primary lockup on navy. Mark sits left of the kicker at 34px
+  height with clear space, on the Broadsheet Light palette.
+  Earlier sliver reconstructions must not be used.
 - **Attribution at the bottom.** "Data by CoinGecko API" moved from
   the top tape to the page footer (linked). The tape carries only
   last-settled data.
 
-Production caveat: the corrected SVG mark is a clean vector
-reconstruction of the approved 01 — Gap / Offset concept, NOT an
-extracted original vector. Do not describe it as the original vector
-anywhere. Final optical/vector review recommended before large-scale
-production.
+Vector status, honestly: the final package contains faithful raster
+artwork and crops from the approved reference — no editable vector
+paths or verified font file. A true vector master requires a careful
+manual trace of the approved symbol and wordmark. Do not describe
+the shipped PNGs as original vectors anywhere.
 
 ## The Form Line (2026-12-12, Summer's design, approved by Esta)
 

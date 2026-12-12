@@ -40,3 +40,12 @@ Thumbs.db
 # Storage service local env + data (never in git)
 storage-service/.env
 storage-service/data/
+
+# Brand PNGs are generated at build time from scripts/brand-assets.json
+web/logo-mark.png
+web/favicon.ico
+web/icon-192.png
+web/icon-512.png
+web/apple-touch-icon.png
+web/og-image.png
+web/logo-lockup.png
