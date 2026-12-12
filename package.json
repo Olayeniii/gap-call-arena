@@ -26,6 +26,7 @@
     "dev": "tsx src/index.ts",
     "test": "vitest run",
     "settle": "tsx scripts/settle.ts",
+    "settle:live": "tsx scripts/settle-live.ts",
     "backfill": "tsx scripts/backfill.ts",
     "seed": "tsx scripts/seed-agents.ts",
     "prove-tools": "tsx scripts/prove-tools.ts",

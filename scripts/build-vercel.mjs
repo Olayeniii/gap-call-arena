@@ -11,14 +11,22 @@ import { build } from "esbuild";
 import { mkdirSync } from "node:fs";
 
 mkdirSync("api", { recursive: true });
-for (const name of ["mcp", "round", "leaderboard", "health"]) {
+mkdirSync("api/admin", { recursive: true });
+const entries = [
+  ["mcp", "api/mcp.js"],
+  ["round", "api/round.js"],
+  ["leaderboard", "api/leaderboard.js"],
+  ["health", "api/health.js"],
+  ["admin-settle", "api/admin/settle.js"],
+];
+for (const [name, outfile] of entries) {
   await build({
     entryPoints: [`src/api-entries/${name}.ts`],
     bundle: true,
     platform: "node",
     format: "esm",
     target: "node20",
-    outfile: `api/${name}.js`,
+    outfile,
     banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
     logLevel: "info", minify: true,
   });
