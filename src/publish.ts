@@ -125,6 +125,7 @@ function roundToJson(db: Db, round: RoundDef, nowEpoch: number): LeaderboardRoun
     // scoring-depth fields (per-ticker, weighted, track record) —
     // settled rounds only, so pre-lock privacy is untouched.
     const enriched = enrichSettlement(settlement);
+    base.settlement = enriched.settlementRows;
     base.weighted_tickers = enriched.weightedTickers;
     const recordRounds = db.settlements
       .filter((s) => {

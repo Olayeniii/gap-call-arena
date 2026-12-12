@@ -73,7 +73,8 @@ import {
   submissionMemoNetwork,
   type MemoNetwork,
 } from "./memo-network.js";
-import { computeReferencePrices } from "./settle.js";
+import { computeReferencePriceForTicker } from "./settle.js";
+import { verifySubmission, type MemoReadbackFn, type VerifyResult } from "./verify.js";
 import {
   directionScore,
   perTickerBreakdown,
@@ -121,6 +122,8 @@ export function enrichSettlement(settlement: Settlement): {
   weightedTickers: string[];
   perAgent: Map<string, { per_ticker: PerTickerScore[]; weighted_mae_pp: number | null }>;
   marketWeightedMae: number | null;
+  /** Settlement rows with liquidity tier fields derived for older stored rows. */
+  settlementRows: SettlementTicker[];
 } {
   const plainSet = new Set(
     settlement.scored_tickers ??
@@ -160,6 +163,16 @@ export function enrichSettlement(settlement: Settlement): {
     weightedTickers,
     perAgent,
     marketWeightedMae: baseline ? (perAgent.get(baseline.agent_id)?.weighted_mae_pp ?? null) : null,
+    settlementRows: settlement.settlement.map((row) => {
+      const liq = liquidityForStoredRow(row);
+      return {
+        ...row,
+        liquidity_tier: row.liquidity_tier ?? liq.tier,
+        confidence_weight: row.confidence_weight ?? liq.confidenceWeight,
+        thin: row.thin ?? liq.tier === "thin",
+        liquidity_reasons: row.liquidity_reasons ?? row.floor_reasons,
+      };
+    }),
   };
 }
 
@@ -265,20 +278,97 @@ export interface ServiceOptions {
   dbPath?: string;
   memoWriter?: MemoWriter;
   ohlcvFetcher?: (pool: string, before: number, limit: number) => Promise<OhlcvResult>;
+  /** Current-price fetcher (tests). Defaults to getCurrentPrices. */
+  priceFetcher?: (ids: string[]) => Promise<Record<string, number>>;
+  /** Memo readback (tests). Defaults to live chain reads. */
+  memoReadbackFn?: MemoReadbackFn;
   /** Clock override (tests). Defaults to Date.now. */
   nowMs?: () => number;
+}
+
+/**
+ * Current-price cache (stale-while-revalidate). Current prices are
+ * informational — they must never hang get_round. Fresh for 60s;
+ * after that a refresh races a 2.5s budget and stale prices are
+ * served, labelled stale with their as-of time, if the refresh is
+ * slow. A judge's first call after idle stays fast.
+ */
+interface PriceCacheEntry {
+  prices: Record<string, number | null>;
+  asOfMs: number;
+}
+const PRICE_FRESH_MS = 60_000;
+const PRICE_BUDGET_MS = 2_500;
+let priceCache: PriceCacheEntry | null = null;
+let priceInflight: Promise<PriceCacheEntry> | null = null;
+
+async function refreshPriceCache(
+  fetcher: (ids: string[]) => Promise<Record<string, number>>,
+): Promise<PriceCacheEntry> {
+  if (!priceInflight) {
+    priceInflight = (async () => {
+      const ids = TICKERS.map((t) => t.coingeckoId);
+      const prices = await fetcher(ids);
+      const entry: PriceCacheEntry = {
+        prices: Object.fromEntries(
+          TICKERS.map((t) => [t.ticker, prices[t.coingeckoId] ?? null]),
+        ),
+        asOfMs: Date.now(),
+      };
+      priceCache = entry;
+      return entry;
+    })().finally(() => {
+      priceInflight = null;
+    });
+  }
+  return priceInflight;
+}
+
+/** Warm the price cache (cold-start path; fire-and-forget). */
+export function warmPriceCache(): void {
+  void refreshPriceCache(getCurrentPrices).catch(() => {});
+}
+
+async function currentPricesWithBudget(
+  fetcher: (ids: string[]) => Promise<Record<string, number>>,
+): Promise<{ prices: Record<string, number | null>; asOfMs: number | null; stale: boolean }> {
+  const now = Date.now();
+  if (priceCache && now - priceCache.asOfMs < PRICE_FRESH_MS) {
+    return { prices: priceCache.prices, asOfMs: priceCache.asOfMs, stale: false };
+  }
+  const refresh = refreshPriceCache(fetcher).catch((err) => {
+    console.error("current price refresh failed:", err);
+    return null;
+  });
+  const winner = await Promise.race([
+    refresh,
+    new Promise<null>((r) => setTimeout(() => r(null), PRICE_BUDGET_MS)),
+  ]);
+  if (winner) return { prices: winner.prices, asOfMs: winner.asOfMs, stale: false };
+  // Budget exhausted: release the inflight slot so the next call can
+  // retry instead of queueing behind a hung fetch forever. (The
+  // abandoned fetch may still land and refresh the cache.)
+  priceInflight = null;
+  if (priceCache) {
+    return { prices: priceCache.prices, asOfMs: priceCache.asOfMs, stale: true };
+  }
+  return { prices: {}, asOfMs: null, stale: true };
 }
 
 export class ArenaService {
   private readonly dbPath: string | undefined;
   private readonly memoWriter: MemoWriter;
   private readonly ohlcvFetcher: (pool: string, before: number, limit: number) => Promise<OhlcvResult>;
+  private readonly priceFetcher: (ids: string[]) => Promise<Record<string, number>>;
+  private readonly memoReadbackFn: MemoReadbackFn | undefined;
   private readonly nowMs: () => number;
 
   constructor(opts: ServiceOptions = {}) {
     this.dbPath = opts.dbPath;
     this.memoWriter = opts.memoWriter ?? defaultMemoWriter;
     this.ohlcvFetcher = opts.ohlcvFetcher ?? getOhlcvMinute;
+    this.priceFetcher = opts.priceFetcher ?? getCurrentPrices;
+    this.memoReadbackFn = opts.memoReadbackFn;
     this.nowMs = opts.nowMs ?? (() => Date.now());
   }
 
@@ -380,30 +470,60 @@ export class ArenaService {
     const db = this.load();
     const now = this.nowEpoch();
     const status = roundStatus(round, now);
-    upsertRound(db, {
-      round_id: round.roundId,
-      scope: round.scope,
-      reference_time_utc: new Date(round.referenceEpoch * 1000).toISOString(),
-      lock_time_utc: new Date(round.lockEpoch * 1000).toISOString(),
-      settle_time_utc: new Date(round.settleEpoch * 1000).toISOString(),
-      status,
-    });
-    this.save(db);
+    // Read path: only write when something actually changed. A judge's
+    // first get_round must not pay for a storage write.
+    let dirty = false;
+    const existingRec = db.rounds.find((r) => r.round_id === round.roundId);
+    if (!existingRec || existingRec.status !== status) {
+      upsertRound(db, {
+        round_id: round.roundId,
+        scope: round.scope,
+        reference_time_utc: new Date(round.referenceEpoch * 1000).toISOString(),
+        lock_time_utc: new Date(round.lockEpoch * 1000).toISOString(),
+        settle_time_utc: new Date(round.settleEpoch * 1000).toISOString(),
+        status,
+        reference_prices: existingRec?.reference_prices,
+      });
+      dirty = true;
+    }
 
     let referencePrices: Record<string, number | null> | null = null;
     let referenceNote: string;
     if (now >= round.referenceEpoch) {
-      const cached = db.rounds.find((r) => r.round_id === round.roundId)?.reference_prices;
-      if (cached && Object.values(cached).every((v) => v !== null)) {
-        referencePrices = cached;
-      } else {
-        const prices = await computeReferencePrices(round, this.ohlcvFetcher);
-        referencePrices = Object.fromEntries(
-          prices.map((p) => [p.ticker, p.vwap]),
-        );
+      // Reference windows are immutable after the Friday close: cache
+      // per ticker, fetch only what's missing, persist partial fills.
+      const cached: Record<string, number | null> = {
+        ...(db.rounds.find((r) => r.round_id === round.roundId)?.reference_prices ?? {}),
+      };
+      const missing = TICKERS.map((t) => t.ticker).filter(
+        (ticker) => cached[ticker] === null || cached[ticker] === undefined,
+      );
+      for (const ticker of missing) {
+        try {
+          const { vwap } = await computeReferencePriceForTicker(
+            round,
+            ticker,
+            this.ohlcvFetcher,
+          );
+          if (vwap !== null) {
+            cached[ticker] = vwap;
+            dirty = true;
+          } else if (cached[ticker] === undefined) {
+            cached[ticker] = null;
+          }
+        } catch (err) {
+          // One pool's fetch failure must not hang or break get_round;
+          // the ticker stays null and is retried on a later call.
+          console.error(`reference fetch failed for ${ticker}:`, err);
+          if (cached[ticker] === undefined) cached[ticker] = null;
+        }
+      }
+      referencePrices = Object.fromEntries(
+        TICKERS.map((t) => [t.ticker, cached[t.ticker] ?? null]),
+      );
+      if (dirty) {
         const rec = db.rounds.find((r) => r.round_id === round.roundId);
         if (rec) rec.reference_prices = referencePrices;
-        this.save(db);
       }
       referenceNote =
         "Reference VWAPs: 5-minute VWAP of 1-minute candles Fri 20:56–21:00 UTC (GeckoTerminal / CoinGecko Onchain).";
@@ -411,19 +531,11 @@ export class ArenaService {
       referenceNote =
         "Reference pending Friday close — the Friday reference may be pulled after the fact from historical candles. The real hard stops are lock (Mon 01:00 UTC) and settlement (Mon 14:30 UTC).";
     }
+    if (dirty) this.save(db);
 
-    let currentPrices: Record<string, number> = {};
-    try {
-      const ids = TICKERS.map((t) => t.coingeckoId);
-      const prices = await getCurrentPrices(ids);
-      currentPrices = Object.fromEntries(
-        TICKERS.map((t) => [t.ticker, prices[t.coingeckoId] ?? null]),
-      );
-    } catch (err) {
-      // Current prices are informational; a failed price check must not
-      // break get_round.
-      console.error("current price check failed:", err);
-    }
+    // Informational prices: stale-while-revalidate with a hard budget.
+    const priceResult = await currentPricesWithBudget(this.priceFetcher);
+    const currentPrices = priceResult.prices;
 
     const settlement = findSettlement(db, round.roundId);
     return {
@@ -446,6 +558,12 @@ export class ArenaService {
       reference_prices: referencePrices,
       reference_note: referenceNote,
       current_prices_usd: currentPrices,
+      current_prices_as_of:
+        priceResult.asOfMs !== null ? new Date(priceResult.asOfMs).toISOString() : null,
+      current_prices_stale: priceResult.stale,
+      current_prices_note: priceResult.stale
+        ? "Current prices are informational and may be stale (labelled, never faked fresh). Reference and settlement VWAPs govern scoring."
+        : "Current prices are informational. Reference and settlement VWAPs govern scoring.",
       settlement: settlement && !this.callsHidden(round)
         ? {
             token_gaps_pct: Object.fromEntries(
@@ -635,7 +753,7 @@ export class ArenaService {
           settlement.baseline_agent_id ??
           agents.find((a) => a.is_market_baseline)?.agent_id ??
           null,
-        settlement: settlement.settlement,
+        settlement: enriched.settlementRows,
         agents,
         data_by: DATA_BY,
       };
@@ -827,6 +945,37 @@ export class ArenaService {
           }).get(agentId) ?? null),
       submissions,
       settlements,
+      data_by: DATA_BY,
+    };
+  }
+
+  // ---- verify_call (REST/board; not an MCP tool) ----
+  /**
+   * One-click proof check: recompute the call hash, read the Memo back
+   * from Solana, compare hash + block time vs lock. Pre-lock the
+   * verdict covers the commitment only — no call values leave the
+   * server. Post-lock the calls and recomputed hash are included so
+   * anyone can redo the maths.
+   */
+  async verifyCall(
+    agentId: string,
+    roundId = LIVE_ROUND.roundId,
+  ): Promise<VerifyResult & { name: string; model: string; data_by: string }> {
+    const round = findRound(roundId);
+    if (!round) throw new Error(`unknown round_id ${roundId}`);
+    const db = this.load();
+    const agent = findAgent(db, agentId);
+    if (!agent) throw new Error(`unknown agent_id ${agentId}`);
+    const sub = latestSubmission(db, agentId, roundId);
+    if (!sub) throw new Error(`no submission for ${agentId} in round ${roundId}`);
+    const result = await verifySubmission(sub, round, {
+      revealCalls: !this.callsHidden(round),
+      readbackFn: this.memoReadbackFn,
+    });
+    return {
+      ...result,
+      name: agent.name,
+      model: modelForAgent(agent),
       data_by: DATA_BY,
     };
   }

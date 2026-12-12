@@ -288,6 +288,14 @@ describe("pre-lock privacy covers scoring-depth fields", () => {
           floor_reasons: [], scored: true, floor_eligible: true, token_gap_pct: -10,
           underlying_gap_pct: null, underlying_source: null, divergence_pp: null, diverged: null,
         },
+        {
+          // Stored before tier fields existed: 2 ref candles, $966.75 -> derived thin 0.5.
+          ticker: "AAPLx", ref_vwap: 100, settle_vwap: 101, ref_volume_usd: 966.75,
+          settle_volume_usd: 15545, ref_candles: 2, settle_candles: 4, floor_pass: false,
+          floor_reasons: ["reference window has 2/5 candles (need 4)"], scored: false,
+          floor_eligible: false, token_gap_pct: 1.1,
+          underlying_gap_pct: null, underlying_source: null, divergence_pp: null, diverged: null,
+        },
       ],
       agents: [
         {
@@ -326,10 +334,17 @@ describe("pre-lock privacy covers scoring-depth fields", () => {
     const btBoard = service.getLeaderboard({ scope: "backtest" }) as {
       agents: Array<{ mae_pp: number; per_ticker: unknown[]; weighted_mae_pp: number }>;
       weighted_tickers: string[];
+      settlement: Array<{ ticker: string; liquidity_tier?: string; confidence_weight?: number | null; thin?: boolean }>;
     };
     expect(btBoard.agents[0].mae_pp).toBe(2); // plain MAE unchanged
     expect(btBoard.agents[0].per_ticker).toHaveLength(1);
     expect(btBoard.agents[0].weighted_mae_pp).toBe(2);
     expect(btBoard.weighted_tickers).toEqual(["NVDAx"]);
+    // Older stored rows gain derived tier fields at read time.
+    expect(btBoard.settlement.find((s) => s.ticker === "AAPLx")).toMatchObject({
+      liquidity_tier: "thin",
+      confidence_weight: 0.5,
+      thin: true,
+    });
   });
 });
