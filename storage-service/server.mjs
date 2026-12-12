@@ -1,9 +1,7 @@
-// Gap Call Arena — VPS storage service.
+// Gap Call Arena — storage service.
 //
-// Replaces the suspended Vercel Blob store with file-per-entity storage
-// on Esta's Oracle VPS. Node stdlib only, zero dependencies. The
-// Cloudflare tunnel terminates TLS; this service speaks plain HTTP on
-// the internal Docker network only.
+// File-per-entity storage service. Node stdlib only, zero
+// dependencies. Speaks plain HTTP; serve it behind HTTPS.
 //
 // Auth: every endpoint except GET /healthz requires
 //   Authorization: Bearer <GAP_STORAGE_TOKEN>
@@ -215,5 +213,5 @@ const server = createServer(async (req, res) => {
 
 await mkdir(DATA_DIR, { recursive: true });
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`gap-storage listening on :${PORT}, data dir ${DATA_DIR}`);
+  console.log(`storage service listening on :${PORT}, data dir ${DATA_DIR}`);
 });

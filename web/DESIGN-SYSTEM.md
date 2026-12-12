@@ -121,11 +121,9 @@ reduced-motion respected, focus outline kept, direction never carried by
 colour alone (signed numbers + CORRECT/WRONG text). Taste Skill not
 applied — it targets landing/company sites, not dense scoreboards.
 
-## Revert + logo (2026-12-12)
+## Logo + footer (2026-12-12)
 
-Esta rejected the navy "Gap / Offset Night" redesign and chose revert
-to this Floodlit Scoreboard design, keeping the corrected logo.
-Restored from commit 2e74a0a (pill fix state), with two changes only:
+Floodlit Scoreboard design (pill-fix state), with two additions:
 
 - **Corrected mark in the masthead.** `web/logo-mark.svg` +
   `web/favicon.svg` are the board-measured corrected reconstruction
@@ -140,7 +138,7 @@ Restored from commit 2e74a0a (pill fix state), with two changes only:
   the top tape to the page footer (linked). The tape carries only
   last-settled data.
 
-Production caveat (Esta): the corrected SVG mark is a clean vector
+Production caveat: the corrected SVG mark is a clean vector
 reconstruction of the approved 01 — Gap / Offset concept, NOT an
 extracted original vector. Do not describe it as the original vector
 anywhere. Final optical/vector review recommended before large-scale
