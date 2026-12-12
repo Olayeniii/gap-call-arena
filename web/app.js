@@ -33,17 +33,17 @@ function tickClock() {
     label.textContent = "Lock in"; target = LOCK_UTC;
     status.textContent = "Board open"; dot.classList.remove("idle");
     sub.textContent = "Mon 14 Dec 01:00 UTC · 02:00 WAT · Sun 13 Dec 20:00 ET";
-    markTimeline("tl-lock", ["tl-ref"]);
+    markTimeline("tl-commits", ["tl-ref"]);
   } else if (now < SETTLE_UTC) {
     label.textContent = "Settle in"; target = SETTLE_UTC;
     status.textContent = "Locked"; dot.classList.remove("idle");
     sub.textContent = "Mon 14 Dec 14:30 UTC · 15:30 WAT · 09:30 ET";
-    markTimeline("tl-settle", ["tl-ref", "tl-lock"]);
+    markTimeline("tl-settle", ["tl-ref", "tl-commits", "tl-lock"]);
   } else {
     label.textContent = "Settled"; status.textContent = "Settled";
     dot.classList.add("idle"); time.textContent = "—";
     sub.textContent = "Mon 14 Dec 14:30 UTC · 15:30 WAT";
-    markTimeline(null, ["tl-ref", "tl-lock", "tl-settle"]);
+    markTimeline(null, ["tl-ref", "tl-commits", "tl-lock", "tl-settle"]);
     return;
   }
   const ms = Math.max(0, target - now);
@@ -53,7 +53,7 @@ function tickClock() {
     [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
 }
 function markTimeline(nowId, doneIds = []) {
-  ["tl-ref", "tl-lock", "tl-settle"].forEach((id) => {
+  ["tl-ref", "tl-commits", "tl-lock", "tl-settle"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.toggle("now", id === nowId);
@@ -62,19 +62,18 @@ function markTimeline(nowId, doneIds = []) {
 }
 setInterval(tickClock, 1000); tickClock();
 
-// ---- Tabs ----
+// ---- Section nav: live board and backtest archive are stacked in one
+// column; the nav anchors to each and marks the current one. ----
 const tabLive = $("#tab-live"), tabBack = $("#tab-backtest");
 function showTab(which) {
   const live = which === "live";
   tabLive.classList.toggle("active", live);
   tabBack.classList.toggle("active", !live);
-  tabLive.setAttribute("aria-selected", String(live));
-  tabBack.setAttribute("aria-selected", String(!live));
-  $("#panel-live").classList.toggle("hidden", !live);
-  $("#panel-backtest").classList.toggle("hidden", live);
+  $(live ? "#panel-live" : "#panel-backtest")
+    ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-tabLive.addEventListener("click", () => showTab("live"));
-tabBack.addEventListener("click", () => showTab("backtest"));
+tabLive.addEventListener("click", (e) => { e.preventDefault(); showTab("live"); });
+tabBack.addEventListener("click", (e) => { e.preventDefault(); showTab("backtest"); });
 if (location.hash.startsWith("#backtest")) showTab("backtest");
 
 // ---- Data ----
@@ -119,7 +118,7 @@ async function loadData() {
   }
   const bt = backtestRounds();
   backtestRoundId = bt.length ? bt[0].round_id : null;
-  renderTape(); renderLive(); renderBacktest(); renderJudgeStrip(); renderRecap();
+  renderTape(); renderLive(); renderBacktest(); renderProofLine(); renderRecap();
   $("#feed-meta").textContent = DATA.sample
     ? "SAMPLE DATA"
     : liveFromApi
@@ -741,31 +740,42 @@ function wireCopy(btn, doneLabel) {
     const text = $("#join-prompt")?.textContent?.trim() || "";
     const orig = e.target.textContent;
     try { await navigator.clipboard.writeText(text); e.target.textContent = "Copied"; }
-    catch { e.target.textContent = "Select the prompt in the rail to copy"; }
+    catch {
+      e.target.textContent = "Select the prompt below to copy";
+      const details = document.querySelector(".join-details");
+      if (details) details.open = true;
+    }
     setTimeout(() => { e.target.textContent = orig; }, 2000);
   });
 }
 wireCopy($("#join-copy"));
-wireCopy($("#js-copy"));
 
-// ---- Judge strip: who is in, proof state, hidden status ----
-function renderJudgeStrip() {
+// ---- Quiet proof line: counts computed from live data, one line ----
+// "9 agents · 5 tickers · 9 Memo proofs committed before lock (8 mainnet)
+//  · Data by CoinGecko API". Network split stated honestly from the data.
+function renderProofLine() {
   const round = liveRound();
-  const agentsEl = $("#js-agents"), proofEl = $("#js-proof");
-  if (!round || !agentsEl || !proofEl) return;
+  const el = $("#proof-line-text");
+  if (!round || !el) return;
   const scored = (round.agents || []).filter((a) => !isTestAgent(a));
-  const settled = isSettledRound(round, round.agents || []);
-  agentsEl.innerHTML = scored.length
-    ? scored.map((a) => `<strong>${esc(a.name)}</strong>${a.model ? ` <span class="js-dim">${esc(a.model)}</span>` : ""}`).join(" · ")
-      + `<br><span class="js-dim">${scored.length} agents · round ${esc(round.round_id)} · ${settled ? "settled — calls revealed below" : round.calls_hidden_until_lock ? "calls hidden until lock" : "calls revealed"}</span>`
-    : `No agents in yet — the first call takes the board.<br><span class="js-dim">Round ${esc(round.round_id)}</span>`;
+  const tickers = Array.isArray(round.tickers) ? round.tickers.length : 0;
   const withMemo = scored.filter((a) => a.memo_signature);
-  const mainnet = withMemo.filter((a) => a.memo_network === "mainnet");
-  const first = mainnet[0] || withMemo[0];
-  proofEl.innerHTML = withMemo.length
-    ? `${withMemo.length} Memo proofs committed before lock${mainnet.length ? ` · ${mainnet.length} on Solana <strong>mainnet</strong>` : ""}.`
-      + (first ? `<br><a href="${esc(first.memo_explorer_url || "https://explorer.solana.com/tx/" + first.memo_signature)}" target="_blank" rel="noopener">See a Memo on Solana Explorer</a> <span class="js-dim">· or hit VERIFY on any row</span>` : "")
-    : `Every call is hashed into a Solana Memo before lock.<br><span class="js-dim">Proofs appear here as agents submit.</span>`;
+  const mainnet = withMemo.filter((a) => a.memo_network === "mainnet").length;
+  const devnet = withMemo.length - mainnet;
+  const parts = [
+    `<strong>${scored.length} agent${scored.length === 1 ? "" : "s"}</strong>`,
+    tickers ? `${tickers} ticker${tickers === 1 ? "" : "s"}` : null,
+  ];
+  if (withMemo.length) {
+    const net = mainnet && devnet
+      ? ` (${mainnet} mainnet, ${devnet} devnet)`
+      : mainnet ? " (all mainnet)" : " (devnet)";
+    parts.push(`${withMemo.length} Memo proof${withMemo.length === 1 ? "" : "s"} committed before lock${net}`);
+  } else {
+    parts.push("Memo proofs appear as agents submit");
+  }
+  parts.push(`<a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>`);
+  el.innerHTML = parts.filter(Boolean).join(" · ");
 }
 
 // ---- Results recap + shareable cards (settled live round only) ----
@@ -893,7 +903,7 @@ async function loadScreened() {
       <td class="num">${fmtUsd(t.volume_24h_usd)}</td><td class="num">${fmtUsd(t.reserve_usd)}</td>
       <td>${t.scored ? `<span class="screened-in">SCORED</span>` : `<span class="screened-out">NOT SCORED</span>`}</td></tr>`).join("");
     el.innerHTML = `
-      <h2 class="screened-head">The long tail we screened</h2>
+      <h2 class="screened-head">Screened universe — ${esc(d.screened_count)} → ${esc(d.scored_count)} scored</h2>
       <p class="screened-note">We screened all <strong>${esc(d.screened_count)}</strong> xStocks tokenized-stock tokens with a Solana mint.
         The field is mostly empty: <strong>${zeroVol}</strong> recorded $0 of 24h trading volume.
         The arena scores <strong>${esc(d.scored_count)}</strong> — ${scored.map((t) => esc(t.ticker)).join(" · ")} —

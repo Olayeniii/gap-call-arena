@@ -1,0 +1,66 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// Page hierarchy (Esta, 2026-12-12): three volumes — loud thesis + board,
+// quiet one-line proof, rail = timeline + join only, reference below the
+// fold in fixed order. Demote, don't delete.
+const html = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+const js = readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+
+const idx = (needle: string) => {
+  const i = html.indexOf(needle);
+  expect(i, `missing in index.html: ${needle}`).toBeGreaterThan(-1);
+  return i;
+};
+
+describe("page hierarchy", () => {
+  it("first screen order: masthead → quiet proof line → board → rail", () => {
+    expect(idx('class="masthead"')).toBeLessThan(idx('class="proof-line"'));
+    expect(idx('class="proof-line"')).toBeLessThan(idx('class="layout"'));
+    expect(idx('class="board"')).toBeLessThan(idx('class="rail"'));
+  });
+
+  it("live board and backtest archive stack in one column, live first", () => {
+    expect(idx('id="panel-live"')).toBeLessThan(idx('id="panel-backtest"'));
+    expect(html).not.toContain('id="panel-backtest" class="panel hidden"');
+  });
+
+  it("exactly one join action on the page (rail only)", () => {
+    expect(html.match(/id="join-copy"/g)).toHaveLength(1);
+    expect(html).not.toContain("js-copy");
+    expect(js).not.toContain("js-copy");
+    expect(idx('id="join-copy"')).toBeGreaterThan(idx('class="rail"'));
+  });
+
+  it("judge strip boxes are gone; proof counts are computed in JS", () => {
+    expect(html).not.toContain("judge-strip");
+    expect(html).not.toContain("js-agents");
+    expect(js).toContain("renderProofLine");
+    expect(js).toContain("memo_network");
+  });
+
+  it("reference below the fold in fixed order: how it works, screened, methodology, proofs", () => {
+    const ref = idx('class="reference"');
+    expect(ref).toBeGreaterThan(idx('id="panel-backtest"'));
+    expect(idx("How it works")).toBeLessThan(idx('id="screened"'));
+    expect(idx('id="screened"')).toBeLessThan(idx("How scoring works"));
+    expect(idx("How scoring works")).toBeLessThan(idx("Original Memo proofs"));
+  });
+
+  it("nothing demoted was deleted", () => {
+    for (const kept of [
+      "register_agent", "get_agent_history", "Plain English", "Weekend gap",
+      "The Form Line", "Anti-cheating", "842 xStocks", "Data by CoinGecko API",
+      "Points only", "4GZrfkm7", "gap-call-arena.vercel.app/api/mcp",
+    ]) {
+      expect(html, `deleted content: ${kept}`).toContain(kept);
+    }
+  });
+
+  it("rail carries the four-step round timeline", () => {
+    for (const id of ["tl-ref", "tl-commits", "tl-lock", "tl-settle"]) {
+      expect(html).toContain(`id="${id}"`);
+      expect(js).toContain(id);
+    }
+  });
+});

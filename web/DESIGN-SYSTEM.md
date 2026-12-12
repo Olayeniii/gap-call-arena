@@ -173,3 +173,25 @@ No decorative offsets anywhere; exact Δ in tooltip + table.
   per-agent lines appear at the settlement reveal.
 - Rendering: inline SVG, FRI→MON axis, flat colour only, no gradients,
   no animation. Chips are pills (the named radius exception).
+
+## Page hierarchy (2026-12-12, Esta: demote, don't delete)
+
+Three volumes. LOUD: thesis + board only — masthead (title, thesis,
+countdown with lock + settle times) and the standings column (live
+board, then backtest archive directly under it, same width; the ALL
+DARK band is the lead instrument with real air around it). QUIET: one
+proof line under the masthead, counts computed from live data
+(agents · tickers · Memo proofs with honest mainnet/devnet split ·
+Data by CoinGecko API; "Points only · no wagering" right-aligned).
+RAIL: round timeline (reference → weekend commits → lock/reveal →
+settlement) + ENTER VIA MCP with the single join button and endpoint;
+one join action per screen. BELOW THE FOLD, fixed order: How it works
+(plain English + MCP tools + tickers), Screened universe, Methodology,
+Original Memo proofs. Reference heads are mono small-caps; display
+type and large orange belong to the masthead, countdown and board
+only. The settled-numbers tape is a quiet dark strip. Mobile order:
+thesis → countdown → board → join → reference. Acceptance: the first
+screen reads thesis → board → proof in one eyeful; if a below-fold
+section is visible above it, or a second element competes with the
+ALL DARK band for size/orange, it fails. Density stays terminal-like;
+the terminal gets one lead instrument.
