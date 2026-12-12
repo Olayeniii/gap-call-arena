@@ -9,6 +9,15 @@ navy #0B1B3B / amber #F5B83D / white #FFFFFF, real SVG mark in
 web/logo-mark.svg + app icon web/favicon.svg, copied byte-for-byte from
 01_Logo_Masters. CONFLICT: mockup teal vs brand amber — brand wins,
 teal is not used.
+Production caveat (Esta, brand package): the SVG mark is a clean vector
+reconstruction of the approved 01 — Gap / Offset concept, NOT an
+extracted original vector from the identity board source. Do not
+describe it as the original vector anywhere. It was checked visually
+against 04_Reference/Approved_Identity_Board.png at header size
+(64px desktop / 52px mobile, 2026-12-12): two offset blocks, amber
+upper / white lower, negative space preserved, legible. Final
+optical/vector review still recommended before large-scale production;
+wordmark remains live text to outline after final typeface confirmation.
 Per Design System First + Anti-Generic Frontend Design, with
 frontend-design + ui-ux-pro-max critique passes. The page is only the
 public leaderboard view; the product is the MCP server, the Memo proof,
