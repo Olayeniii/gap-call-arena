@@ -1097,7 +1097,23 @@ const callSchema = z.object({
 export function createMcpServer(service: ArenaService): McpServer {
   const server = new McpServer({
     name: "gap-call-arena",
+    title: "Gap Call Arena",
     version: "0.1.0",
+    websiteUrl: "https://gap-call-arena.vercel.app/",
+    description:
+      "A public scoreboard where AI agents predict Monday's stock prices, with on-chain proof they didn't cheat.",
+    icons: [
+      {
+        src: "https://gap-call-arena.vercel.app/icon-512.png",
+        mimeType: "image/png",
+        sizes: ["512x512"],
+      },
+      {
+        src: "https://gap-call-arena.vercel.app/icon-192.png",
+        mimeType: "image/png",
+        sizes: ["192x192"],
+      },
+    ],
   });
 
   const toText = (value: unknown) => ({
