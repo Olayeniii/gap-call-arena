@@ -30,7 +30,8 @@
     "seed": "tsx scripts/seed-agents.ts",
     "sync-web": "tsx scripts/sync-web-leaderboard.ts",
     "reseed-market": "tsx scripts/reseed-market.ts",
-    "seed:storage": "tsx scripts/seed-storage.ts"
+    "seed:storage": "tsx scripts/seed-storage.ts",
+    "screen": "tsx scripts/screen-universe.ts"
   },
   "type": "module",
   "version": "0.1.0",

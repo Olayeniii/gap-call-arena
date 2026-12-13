@@ -1,4 +1,4 @@
-/* Gap Call Arena — Broadsheet Light. See DESIGN-SYSTEM.md. Flat, sharp, dense.
+/* Gap Call Arena — Broadsheet Light. Flat, sharp, dense.
    Fonts self-hosted (OFL: Anton, Space Grotesk, IBM Plex Mono) so the board
    renders identically offline, in screenshots, and on Vercel. */
 @font-face{font-family:"Anton";src:url("fonts/Anton-400.woff2") format("woff2");font-weight:400;font-display:swap}
@@ -269,6 +269,15 @@ tr:first-child .rank{color:var(--signal)}
   .settlement-table th:nth-child(1),.settlement-table td:nth-child(1){width:92px}
   .settlement-table th:nth-child(4),.settlement-table td:nth-child(4){width:86px}
   .settlement-table th:nth-child(5),.settlement-table td:nth-child(5){width:82px}
+  /* Screened tables: drop reserve, give windows room, let the gate wrap */
+  .screened-table .col-reserve{display:none}
+  .screened-table{table-layout:fixed;font-size:11.5px}
+  .screened-table th:nth-child(1),.screened-table td:nth-child(1){width:58px}
+  .screened-table th:nth-child(2),.screened-table td:nth-child(2){width:70px}
+  .screened-table th:nth-child(3),.screened-table td:nth-child(3),
+  .screened-table th:nth-child(4),.screened-table td:nth-child(4){width:70px}
+  .screened-table td.num{white-space:normal;overflow-wrap:break-word;font-size:11px}
+  .screened-table .screened-in,.screened-table .screened-out{font-size:9.5px;overflow-wrap:break-word}
   .baseline-mark{margin-left:0;display:inline-block;margin-top:3px}
   .col-memo{font-family:var(--mono);font-size:11.5px;white-space:nowrap}
   .mae{font-size:14px}

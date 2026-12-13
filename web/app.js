@@ -952,23 +952,62 @@ async function loadScreened() {
     const tokens = Array.isArray(d.tokens) ? d.tokens : [];
     const scored = tokens.filter((t) => t.scored);
     const zeroVol = tokens.filter((t) => !(t.token_volume_24h_usd > 0)).length;
-    const shown = tokens.slice(0, 14);
-    const rows = shown.map((t) => `<tr><td><span class="ticker">${esc(t.ticker)}</span></td>
-      <td class="num">${fmtUsd(t.volume_24h_usd)}</td><td class="num">${fmtUsd(t.reserve_usd)}</td>
-      <td>${t.scored ? `<span class="screened-in">SCORED</span>` : `<span class="screened-out">NOT SCORED</span>`}</td></tr>`).join("");
+    const over1k = tokens.filter((t) => t.token_volume_24h_usd >= 1000).length;
+    const nextTier = tokens.filter(
+      (t) => !t.scored && t.token_volume_24h_usd >= 1000,
+    );
+    const win = (w) =>
+      w ? `${esc(w.candles)}/5 · ${fmtUsd(w.volume_usd)}` : "—";
+    const gate = (t) => {
+      const wf = t.window_floor;
+      if (!wf) return `<span class="screened-out">WATCHED</span>`;
+      if (wf.pass_both)
+        return `<span class="screened-in">GRADUATES NEXT ROUND</span>`;
+      const fail = [];
+      if (wf.ref.candles < 4 || wf.ref.volume_usd < 1000) fail.push("Fri window");
+      if (wf.settle.candles < 4 || wf.settle.volume_usd < 1000)
+        fail.push("Mon window");
+      return `<span class="screened-out">FAILS ${esc(fail.join(" + ").toUpperCase())}</span>`;
+    };
+    const scoredRows = scored
+      .map(
+        (t) => `<tr><td><span class="ticker">${esc(t.ticker)}</span></td>
+      <td class="num">${fmtUsd(t.volume_24h_usd)}</td><td class="num col-reserve">${fmtUsd(t.reserve_usd)}</td>
+      <td class="num">${win(t.window_floor?.ref)}</td><td class="num">${win(t.window_floor?.settle)}</td>
+      <td><span class="screened-in">SCORED</span></td></tr>`,
+      )
+      .join("");
+    const nextRows = nextTier
+      .map(
+        (t) => `<tr><td><span class="ticker">${esc(t.ticker)}</span></td>
+      <td class="num">${fmtUsd(t.volume_24h_usd)}</td>
+      <td class="num">${win(t.window_floor?.ref)}</td><td class="num">${win(t.window_floor?.settle)}</td>
+      <td>${gate(t)}</td></tr>`,
+      )
+      .join("");
     el.innerHTML = `
-      <h2 class="screened-head">Screened universe — ${esc(d.screened_count)} → ${esc(d.scored_count)} scored</h2>
-      <p class="screened-note">We screened all <strong>${esc(d.screened_count)}</strong> xStocks tokenized-stock tokens with a Solana mint.
-        The field is mostly empty: <strong>${zeroVol}</strong> recorded $0 of 24h trading volume.
-        The arena scores <strong>${esc(d.scored_count)}</strong> — ${scored.map((t) => esc(t.ticker)).join(" · ")} —
-        the names verified against the binding floor: real volume in the specific 5-minute windows at Friday close and Monday open.
-        24h totals are only a screening proxy; a pool can trade all day and still be silent in the five minutes that set the price.
-        The mega-cap names are the head — their tokenized versions in thin onchain pools are the long tail.</p>
+      <h2 class="screened-head">Screened universe — ${esc(d.screened_count)} → ${zeroVol} silent → ${over1k} over $1k → ${esc(d.scored_count)} scored</h2>
+      <p class="screened-note">The long tail of tokenized stocks is mostly untradeable — <strong>${zeroVol} of ${esc(d.screened_count)}</strong> xStocks did zero volume in 24h.
+        Gap Call Arena measures the whole tail and scores only what can settle honestly; tickers graduate in as liquidity arrives.
+        24h totals are only a screening proxy: the binding floor is real volume in the specific 5-minute windows at Friday close and Monday open
+        (≥ $1,000 and ≥ 4 of 5 candles in each). The window columns below are that test, run on the most recent completed weekend
+        (Fri 4 Dec 21:00 UTC · Mon 7 Dec 14:30 UTC). Scored names beyond the core three are floor-gated at settlement:
+        a thin window scores at reduced weight, an empty one not at all — AAPLx's thin Friday window last weekend is exactly that case.</p>
       <div class="table-wrap"><table class="settlement-table screened-table">
-        <thead><tr><th>Token</th><th class="num">Pool volume 24h</th><th class="num">Pool reserve</th><th>Arena</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>
-      <p class="screened-note">…and ${tokens.length - shown.length} more screened tokens below these volumes. Full per-token data in the repo (<code>web/data/screened.json</code>).</p>
-      <p class="screened-note screened-src"><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a> · CoinGecko xStocks issuer list + GeckoTerminal pool data · screened ${esc(String(d.generated_at || "").slice(0, 10))}.</p>`;
+        <thead><tr><th>Scored</th><th class="num">Pool volume 24h</th><th class="num col-reserve">Pool reserve</th><th class="num">Fri window</th><th class="num">Mon window</th><th>Arena</th></tr></thead>
+        <tbody>${scoredRows}</tbody></table></div>
+      <p class="screened-note"><strong>Next tier — measured, watched, not yet scored.</strong>
+        These ${nextTier.length} cleared $1,000 of 24h volume but are not in this round's scored set.
+        Each was tested against the window floor: most fail on candle count or window volume in at least one window —
+        a pool can trade all day and still be silent in the five minutes that set the price.
+        <strong>Graduation rule:</strong> the universe is re-screened every round; any ticker passing the full floor in both windows
+        joins the scored set from the next round. The scored set is a liquidity outcome, not a fixed mega-cap list —
+        and a round's set never changes after its Friday reference, so this Monday's five stand.</p>
+      <div class="table-wrap"><table class="settlement-table screened-table">
+        <thead><tr><th>Next tier</th><th class="num">Pool volume 24h</th><th class="num">Fri window</th><th class="num">Mon window</th><th>Gate</th></tr></thead>
+        <tbody>${nextRows}</tbody></table></div>
+      <p class="screened-note">…and ${tokens.length - scored.length - nextTier.length} more screened tokens under $1,000 of 24h volume (${zeroVol} at $0). Full per-token data, window evidence and the re-screen script (<code>npm run screen</code>) in the repo (<code>web/data/screened.json</code>).</p>
+      <p class="screened-note screened-src"><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a> · CoinGecko xStocks issuer list + GeckoTerminal pool data · screened ${esc(String(d.generated_at || "").slice(0, 10))} · window test ${esc(String(d.window_test?.weekend_ref_utc || "").slice(0, 10))} → ${esc(String(d.window_test?.weekend_settle_utc || "").slice(0, 10))}.</p>`;
   } catch (e) {
     $("#screened")?.classList.add("hidden");
   }

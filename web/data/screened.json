@@ -16,7 +16,21 @@
       "scored": true,
       "token_volume_24h_usd": 5253501.7,
       "token_reserve_usd": 3997171.42,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 5,
+          "volume_usd": 48902.9,
+          "pass": true
+        },
+        "settle": {
+          "candles": 5,
+          "volume_usd": 87024.55,
+          "pass": true
+        },
+        "pass_both": true,
+        "reasons": []
+      }
     },
     {
       "ticker": "SPYx",
@@ -29,7 +43,21 @@
       "scored": true,
       "token_volume_24h_usd": 2721684.91,
       "token_reserve_usd": 2628955.31,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 5,
+          "volume_usd": 24467.38,
+          "pass": true
+        },
+        "settle": {
+          "candles": 5,
+          "volume_usd": 12884.68,
+          "pass": true
+        },
+        "pass_both": true,
+        "reasons": []
+      }
     },
     {
       "ticker": "CRCLx",
@@ -42,7 +70,21 @@
       "scored": false,
       "token_volume_24h_usd": 1432010.73,
       "token_reserve_usd": 2384120.26,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 5,
+          "volume_usd": 7578.77,
+          "pass": true
+        },
+        "settle": {
+          "candles": 5,
+          "volume_usd": 90373.73,
+          "pass": true
+        },
+        "pass_both": true,
+        "reasons": []
+      }
     },
     {
       "ticker": "TSLAx",
@@ -55,7 +97,21 @@
       "scored": true,
       "token_volume_24h_usd": 1210900.46,
       "token_reserve_usd": 2007502.11,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 5,
+          "volume_usd": 9742.11,
+          "pass": true
+        },
+        "settle": {
+          "candles": 5,
+          "volume_usd": 86205.14,
+          "pass": true
+        },
+        "pass_both": true,
+        "reasons": []
+      }
     },
     {
       "ticker": "QQQx",
@@ -68,7 +124,24 @@
       "scored": false,
       "token_volume_24h_usd": 893930.75,
       "token_reserve_usd": 1776069.57,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 2,
+          "volume_usd": 5094.07,
+          "pass": false
+        },
+        "settle": {
+          "candles": 3,
+          "volume_usd": 17357.68,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window has 2/5 candles (need 4)",
+          "settlement window has 3/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "GOOGLx",
@@ -81,7 +154,25 @@
       "scored": false,
       "token_volume_24h_usd": 2665782.75,
       "token_reserve_usd": 1281391.5,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 2,
+          "volume_usd": 741.56,
+          "pass": false
+        },
+        "settle": {
+          "candles": 3,
+          "volume_usd": 10104.55,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $741.56 < $1000",
+          "reference window has 2/5 candles (need 4)",
+          "settlement window has 3/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "METAx",
@@ -94,7 +185,24 @@
       "scored": false,
       "token_volume_24h_usd": 795482.01,
       "token_reserve_usd": 703286.98,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 2,
+          "volume_usd": 257.03,
+          "pass": false
+        },
+        "settle": {
+          "candles": 5,
+          "volume_usd": 43717.1,
+          "pass": true
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $257.03 < $1000",
+          "reference window has 2/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "GLDx",
@@ -107,7 +215,24 @@
       "scored": false,
       "token_volume_24h_usd": 2026274.37,
       "token_reserve_usd": 937150.57,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 3,
+          "volume_usd": 568.74,
+          "pass": false
+        },
+        "settle": {
+          "candles": 5,
+          "volume_usd": 19535.7,
+          "pass": true
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $568.74 < $1000",
+          "reference window has 3/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "SPCXx",
@@ -120,7 +245,25 @@
       "scored": false,
       "token_volume_24h_usd": 2675838.08,
       "token_reserve_usd": 1777893.76,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 1,
+          "volume_usd": 130.72,
+          "pass": false
+        },
+        "settle": {
+          "candles": 1,
+          "volume_usd": 60351.24,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $130.72 < $1000",
+          "reference window has 1/5 candles (need 4)",
+          "settlement window has 1/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "MSTRx",
@@ -133,7 +276,23 @@
       "scored": false,
       "token_volume_24h_usd": 498494.33,
       "token_reserve_usd": 861679.36,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 4,
+          "volume_usd": 2516.4,
+          "pass": true
+        },
+        "settle": {
+          "candles": 3,
+          "volume_usd": 4676.13,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "settlement window has 3/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "AMZNx",
@@ -146,7 +305,24 @@
       "scored": false,
       "token_volume_24h_usd": 509865.27,
       "token_reserve_usd": 515328.37,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 5,
+          "volume_usd": 5004.55,
+          "pass": true
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "reference window has 0/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "GMEx",
@@ -159,7 +335,25 @@
       "scored": false,
       "token_volume_24h_usd": 441430.79,
       "token_reserve_usd": 474468.03,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 2,
+          "volume_usd": 3507.41,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 2/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "MSFTx",
@@ -172,7 +366,21 @@
       "scored": true,
       "token_volume_24h_usd": 176868.67,
       "token_reserve_usd": 651789.52,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 4,
+          "volume_usd": 1108.18,
+          "pass": true
+        },
+        "settle": {
+          "candles": 5,
+          "volume_usd": 14230.78,
+          "pass": true
+        },
+        "pass_both": true,
+        "reasons": []
+      }
     },
     {
       "ticker": "AVGOx",
@@ -185,7 +393,25 @@
       "scored": false,
       "token_volume_24h_usd": 127522.46,
       "token_reserve_usd": 219103.67,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 1,
+          "volume_usd": 547.94,
+          "pass": false
+        },
+        "settle": {
+          "candles": 3,
+          "volume_usd": 3290.19,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $547.94 < $1000",
+          "reference window has 1/5 candles (need 4)",
+          "settlement window has 3/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "COINx",
@@ -198,7 +424,26 @@
       "scored": false,
       "token_volume_24h_usd": 217139.07,
       "token_reserve_usd": 366415.79,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 2,
+          "volume_usd": 288.55,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "settlement window volume $288.55 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 2/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "ANTx",
@@ -211,7 +456,24 @@
       "scored": false,
       "token_volume_24h_usd": 246458.62,
       "token_reserve_usd": 72563.64,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 3,
+          "volume_usd": 4409.78,
+          "pass": false
+        },
+        "settle": {
+          "candles": 3,
+          "volume_usd": 45612.82,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window has 3/5 candles (need 4)",
+          "settlement window has 3/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "AAPLx",
@@ -224,7 +486,24 @@
       "scored": true,
       "token_volume_24h_usd": 198873.87,
       "token_reserve_usd": 464736.96,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 2,
+          "volume_usd": 966.75,
+          "pass": false
+        },
+        "settle": {
+          "candles": 4,
+          "volume_usd": 15545.44,
+          "pass": true
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $966.75 < $1000",
+          "reference window has 2/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "MCDx",
@@ -237,7 +516,25 @@
       "scored": false,
       "token_volume_24h_usd": 170350.73,
       "token_reserve_usd": 405127.41,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 2,
+          "volume_usd": 54.0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 3,
+          "volume_usd": 9756.69,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $54.00 < $1000",
+          "reference window has 2/5 candles (need 4)",
+          "settlement window has 3/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "STRCx",
@@ -250,7 +547,23 @@
       "scored": false,
       "token_volume_24h_usd": 47206.12,
       "token_reserve_usd": 185713.37,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 5,
+          "volume_usd": 1203.66,
+          "pass": true
+        },
+        "settle": {
+          "candles": 4,
+          "volume_usd": 629.93,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "settlement window volume $629.93 < $1000"
+        ]
+      }
     },
     {
       "ticker": "HOODx",
@@ -263,7 +576,25 @@
       "scored": false,
       "token_volume_24h_usd": 110690.94,
       "token_reserve_usd": 424323.91,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 2,
+          "volume_usd": 1724.27,
+          "pass": false
+        },
+        "settle": {
+          "candles": 1,
+          "volume_usd": 762.92,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "settlement window volume $762.92 < $1000",
+          "reference window has 2/5 candles (need 4)",
+          "settlement window has 1/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "INTCx",
@@ -276,7 +607,25 @@
       "scored": false,
       "token_volume_24h_usd": 50520.49,
       "token_reserve_usd": 139417.96,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 3,
+          "volume_usd": 362.6,
+          "pass": false
+        },
+        "settle": {
+          "candles": 3,
+          "volume_usd": 2068.48,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $362.60 < $1000",
+          "reference window has 3/5 candles (need 4)",
+          "settlement window has 3/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "PLTRx",
@@ -289,7 +638,26 @@
       "scored": false,
       "token_volume_24h_usd": 135233.53,
       "token_reserve_usd": 234825.32,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "settlement window volume $0.00 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 0/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "BRK.Bx",
@@ -302,7 +670,26 @@
       "scored": false,
       "token_volume_24h_usd": 90996.84,
       "token_reserve_usd": 151095.95,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 1,
+          "volume_usd": 87.41,
+          "pass": false
+        },
+        "settle": {
+          "candles": 1,
+          "volume_usd": 11.74,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $87.41 < $1000",
+          "settlement window volume $11.74 < $1000",
+          "reference window has 1/5 candles (need 4)",
+          "settlement window has 1/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "XOMx",
@@ -315,7 +702,26 @@
       "scored": false,
       "token_volume_24h_usd": 4464.04,
       "token_reserve_usd": 13259.38,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "settlement window volume $0.00 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 0/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "TQQQx",
@@ -328,7 +734,26 @@
       "scored": false,
       "token_volume_24h_usd": 2877.34,
       "token_reserve_usd": 45049.93,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 1,
+          "volume_usd": 153.84,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "settlement window volume $153.84 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 1/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "DFDVx",
@@ -341,7 +766,26 @@
       "scored": false,
       "token_volume_24h_usd": 8348.71,
       "token_reserve_usd": 46323.34,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "settlement window volume $0.00 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 0/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "PEPx",
@@ -354,7 +798,26 @@
       "scored": false,
       "token_volume_24h_usd": 1223.86,
       "token_reserve_usd": 11499.47,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "settlement window volume $0.00 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 0/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "NFLXx",
@@ -393,7 +856,26 @@
       "scored": false,
       "token_volume_24h_usd": 22217.12,
       "token_reserve_usd": 105183.2,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "settlement window volume $0.00 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 0/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "CVXx",
@@ -2369,7 +2851,26 @@
       "scored": false,
       "token_volume_24h_usd": 7239.27,
       "token_reserve_usd": 44812.17,
-      "pool_fetched": true
+      "pool_fetched": true,
+      "window_floor": {
+        "ref": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "settle": {
+          "candles": 0,
+          "volume_usd": 0,
+          "pass": false
+        },
+        "pass_both": false,
+        "reasons": [
+          "reference window volume $0.00 < $1000",
+          "settlement window volume $0.00 < $1000",
+          "reference window has 0/5 candles (need 4)",
+          "settlement window has 0/5 candles (need 4)"
+        ]
+      }
     },
     {
       "ticker": "SPCEx",
@@ -10951,5 +11452,19 @@
       "token_reserve_usd": null,
       "pool_fetched": false
     }
-  ]
+  ],
+  "funnel": {
+    "zero_volume_24h": 780,
+    "over_1000_token_volume_24h": 29
+  },
+  "window_test": {
+    "weekend_ref_utc": "2026-12-04T21:00:00.000Z",
+    "weekend_settle_utc": "2026-12-07T14:30:00.000Z",
+    "floor": ">= $1,000 volume and >= 4 of 5 candles in each 5-minute window",
+    "source": "CoinGecko pro OHLCV minute candles, tested 2026-12-13"
+  },
+  "graduation_candidates": [
+    "CRCLx"
+  ],
+  "graduation_rule": "The universe is re-screened every round (npm run screen). An unscored ticker that passes the full window floor in both windows on the most recent completed weekend joins the scored set from the next round. The scored set is a liquidity outcome, not a fixed list; a round's set never changes after its Friday reference."
 }
