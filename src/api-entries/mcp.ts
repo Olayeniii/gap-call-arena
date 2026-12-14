@@ -43,15 +43,27 @@ async function parseBody(
   req: ApiRequest,
   res: ApiResponse,
 ): Promise<{ ok: true; body: unknown } | { ok: false }> {
-  if (typeof req.body === "string") {
+  // The platform body getter itself throws on malformed JSON
+  // (observed on Vercel: handler starts, body access throws, bare
+  // 400). Treat that throw as the parse error it is.
+  let platformBody: unknown;
+  try {
+    platformBody = req.body;
+  } catch {
+    sendRpcError(res, 400, -32700, "Parse error: malformed JSON body");
+    return { ok: false };
+  }
+  if (typeof platformBody === "string") {
     try {
-      return { ok: true, body: JSON.parse(req.body) };
+      return { ok: true, body: JSON.parse(platformBody) };
     } catch {
       sendRpcError(res, 400, -32700, "Parse error: malformed JSON body");
       return { ok: false };
     }
   }
-  if (req.body !== undefined && req.body !== null) return { ok: true, body: req.body };
+  if (platformBody !== undefined && platformBody !== null) {
+    return { ok: true, body: platformBody };
+  }
   // Unparsed (e.g. malformed JSON the platform would not parse):
   // read the raw stream and parse it ourselves.
   let raw = "";
@@ -83,7 +95,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     res.end(JSON.stringify({ error: "POST only (stateless streamable HTTP)", data_by: "CoinGecko API" }));
     return;
   }
-  const parsed = await parseBody(req, res);
+  let parsed: { ok: true; body: unknown } | { ok: false };
+  try {
+    parsed = await parseBody(req, res);
+  } catch (err) {
+    // Belt and braces: no path out of body parsing may end in a
+    // bare platform error with an empty body.
+    if (err instanceof SyntaxError) {
+      sendRpcError(res, 400, -32700, "Parse error: malformed JSON body");
+    } else {
+      sendRpcError(res, 500, -32603, "Internal error: could not read request body");
+    }
+    return;
+  }
   if (!parsed.ok) return; // parse error already answered with a JSON body
   try {
     await withArena(async (service) => {

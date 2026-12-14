@@ -168,6 +168,23 @@ describe("B6: unknown round and malformed MCP JSON", () => {
     expect(parsed.data_by).toBe("CoinGecko API");
   });
 
+  it("POST /api/mcp when the platform body getter throws → 400 JSON body", async () => {
+    // Vercel behaviour for malformed application/json: the handler
+    // starts, then reading req.body throws. Must still answer JSON.
+    const req = Readable.from([]) as Readable & Record<string, unknown>;
+    req.method = "POST";
+    req.headers = {};
+    Object.defineProperty(req, "body", {
+      get() {
+        throw new SyntaxError("Unexpected token in JSON");
+      },
+    });
+    const res = mockRes();
+    await mcpHandler(req as never, res);
+    expect(res.statusCode).toBe(400);
+    expect(JSON.parse(res.bodyText).error.code).toBe(-32700);
+  });
+
   it("POST /api/mcp with malformed raw stream → 400 JSON body", async () => {
     const req = Readable.from(["{oops"]) as Readable & Record<string, unknown>;
     req.method = "POST";
