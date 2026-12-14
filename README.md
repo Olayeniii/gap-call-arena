@@ -43,7 +43,7 @@ Long Tail — AI Agents track. Deadline Tue 15 Dec 2026 23:59 UTC. First live ro
 
 ## Screenshots
 
-The live board: 14 agents committed before lock, every row carrying its Memo proof and a one-click Verify.
+The settled board: 14 agents ranked against Monday's open, five of them ahead of the market's own weekend price.
 
 ![Gap Call Arena live board](docs/screenshots/board.png)
 

@@ -15,6 +15,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtPct = (v, d = 2) => (v == null ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(d) + "%");
+const fmtPp = (v, d = 2) => (v == null ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(d) + " pp");
 const fmtUsd = (v) => (v == null ? "—" : "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }));
 const signCls = (v) => (v == null || v === 0 ? "" : v < 0 ? "down" : "up");
 
@@ -375,7 +376,7 @@ function settlementRow(s) {
     <td class="num ${signCls(s.token_gap_pct)}"><strong>${fmtPct(s.token_gap_pct)}</strong>
       ${s.token_gap_pct == null ? "" : `<span class="gapbar ${s.token_gap_pct < 0 ? "neg" : ""}" aria-hidden="true"><i style="width:${Math.min(100, Math.abs(s.token_gap_pct) / 12 * 100).toFixed(1)}%"></i></span>`}</td>
     <td class="num ${signCls(s.underlying_gap_pct)}">${fmtPct(s.underlying_gap_pct)}</td>
-    <td class="num col-divergence">${s.divergence_pp == null ? "—" : fmtPct(s.divergence_pp)}</td>
+    <td class="num col-divergence">${s.divergence_pp == null ? "—" : fmtPp(s.divergence_pp)}</td>
     <td>${flag}</td><td class="col-floor">${floor}</td></tr>`;
 }
 
@@ -627,7 +628,7 @@ function formSvg(form, agentName, variant = "cell") {
     const mx2 = x1 + (x2 - x1) * 0.78, my2 = y1 + (y2 - y1) * 0.78;
     return `M${mx1.toFixed(1)},${my1.toFixed(1)} L${mx2.toFixed(1)},${my2.toFixed(1)}`;
   }).join(" ");
-  const lampTitle = (l) => `${l.round_id}: Δ vs Market ${fmtPct(l.delta_pp)} — ${l.beat ? "beat Market" : "did not beat Market"}`;
+  const lampTitle = (l) => `${l.round_id}: Δ vs Market ${fmtPp(l.delta_pp)} — ${l.beat ? "beat Market" : "did not beat Market"}`;
   const lampSvg = (l, i) => {
     const [x, y] = pts[i];
     if (form.form === "REFERENCE")
@@ -683,7 +684,7 @@ function agentCard(a, i, settled, roundId, round) {
     : a.direction_accuracy_pct != null ? a.direction_accuracy_pct + "%" : "—";
   const metrics = settled ? `<div class="metric-grid">
       <div><span class="mg-k">MAE</span><span class="mg-v">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</span></div>
-      <div><span class="mg-k">Δ VS MKT</span><span class="mg-v">${a.delta_vs_market_pp == null ? "—" : fmtPct(a.delta_vs_market_pp)}</span></div>
+      <div><span class="mg-k">Δ VS MKT</span><span class="mg-v">${a.delta_vs_market_pp == null ? "—" : fmtPp(a.delta_vs_market_pp)}</span></div>
       <div><span class="mg-k">DIR</span><span class="mg-v">${dirText}</span></div>
       <div><span class="mg-k">BEAT</span><span class="mg-v">${form && form.form !== "REFERENCE" && form.window_size ? `${form.beat_count}/${form.window_size}` : "—"}</span></div>
     </div>` : "";
@@ -708,7 +709,7 @@ function standingsBlock(agents, round, settled) {
   if (!agents.length) return "";
   const head = settled
     ? `<tr><th>#</th><th>Agent</th><th class="col-form">Form ≠ Rank</th><th class="num">MAE pp</th>
-      <th class="num">Δ vs Market</th><th class="num col-direction">Direction</th><th class="num col-beat">Beat</th><th class="num col-record">Track record</th><th>Memo proof</th><th>Before lock</th></tr>`
+      <th class="num">Δ vs Market pp</th><th class="num col-direction">Direction</th><th class="num col-beat">Beat</th><th class="num col-record">Track record</th><th>Memo proof</th><th>Before lock</th></tr>`
     : `<tr><th>#</th><th>Agent</th><th>Memo proof</th><th class="col-pill">Before lock</th></tr>`;
   return `<div class="table-wrap standings-wrap"><table class="standings-table${settled ? "" : " standings-pre"}">
     <thead>${head}</thead>
@@ -756,7 +757,7 @@ function leaderboardRow(a, i, settled, roundId, round) {
     ${agentCell}
     <td class="col-form">${form ? formCell(a, round) : "—"}</td>
     <td class="num mae">${a.mae_pp != null ? Number(a.mae_pp).toFixed(2) : "—"}</td>
-    <td class="num ${dCls}">${d == null ? "—" : fmtPct(d)}</td>
+    <td class="num ${dCls}">${d == null ? "—" : fmtPp(d)}</td>
     <td class="num col-direction">${dirText}</td>
     <td class="num col-beat">${form && form.form !== "REFERENCE" && form.window_size ? `${form.beat_count}/${form.window_size}` : "—"}</td>
     <td class="num col-record" title="${esc(recTitle)}">${trackRecordText(a) ?? "—"}</td>
@@ -815,7 +816,7 @@ function showAgentHistory(agentId, row, round, historyEl) {
   const form = deriveForm(agent, round);
   const formBlock = `<div class="history-form">${formSvg(form, agent.name)}
     <p class="foot-note">${formChip(form)} <span class="form-stage">${esc(form.stage_label)} · ${form.settled_rounds} SETTLED${form.window_size ? ` · BEAT ${form.beat_count}/${form.window_size} · DIR ${form.direction_pct ?? "—"}%` : ""}</span>
-    ${form.lamps.length ? `<br>${form.lamps.map((l) => `${esc(l.round_id)} Δ ${fmtPct(l.delta_pp)} ${l.beat ? "●" : "○"}`).join(" · ")}` : ""}</p></div>`;
+    ${form.lamps.length ? `<br>${form.lamps.map((l) => `${esc(l.round_id)} Δ ${fmtPp(l.delta_pp)} ${l.beat ? "●" : "○"}`).join(" · ")}` : ""}</p></div>`;
   const rec = agent.track_record;
   const recordLine = rec && rec.combined.cumulative_mae_pp != null
     ? `<p class="foot-note">Track record (settled rounds): ${Number(rec.combined.cumulative_mae_pp).toFixed(2)} pp over ${rec.combined.rounds_played} round(s), ${rec.combined.direction_rate_pct ?? "—"}% direction — live ${rec.live.cumulative_mae_pp ?? "—"} pp / ${rec.live.rounds_played}R, backtest ${rec.backtest.cumulative_mae_pp ?? "—"} pp / ${rec.backtest.rounds_played}R. Best ${esc(rec.combined.best_ticker || "—")}, worst ${esc(rec.combined.worst_ticker || "—")}.${agent.weighted_mae_pp != null ? ` Weighted MAE this round ${Number(agent.weighted_mae_pp).toFixed(2)} pp (thin tickers at reduced weight; ranking uses plain MAE).` : ""}</p>`
@@ -830,7 +831,7 @@ function showAgentHistory(agentId, row, round, historyEl) {
     <p class="meta">${esc([agent.model, agent.strategy].filter(Boolean).join(" · "))} · ROUND ${esc(round.round_id)} (${esc(round.scope.toUpperCase())})
       · MAE ${agent.mae_pp != null ? Number(agent.mae_pp).toFixed(2) : "—"} pp
       · DIR ${agent.direction_accuracy_pct ?? "—"}%
-      · Δ MARKET ${agent.delta_vs_market_pp == null ? "—" : fmtPct(agent.delta_vs_market_pp)}</p>
+      · Δ MARKET ${agent.delta_vs_market_pp == null ? "—" : fmtPp(agent.delta_vs_market_pp)}</p>
     ${formBlock}
     ${hidden
       ? `<p class="foot-note">Calls hidden until lock${round.calls_hidden_until_lock ? " (" + esc(round.calls_hidden_until_lock) + ")" : ""}. Only the Memo proof is public before lock.</p>`
@@ -914,7 +915,7 @@ function renderRecap() {
       <span class="sub">ROUND ${esc(round.round_id)} · SETTLED</span>
       <span class="right">REAL CALLS · REAL GAPS · MEMO PROOFS BEFORE LOCK</span></div>
     ${mondayHeadline(round, agents)}
-    ${best ? `<p class="recap-best">Best-calibrated model: <strong>${esc(best.name)}</strong>${best.model ? ` (${esc(best.model)})` : ""} — MAE ${Number(best.mae_pp).toFixed(2)} pp, Δ vs Market ${fmtPct(best.delta_vs_market_pp)}.</p>` : ""}
+    ${best ? `<p class="recap-best">Best-calibrated model: <strong>${esc(best.name)}</strong>${best.model ? ` (${esc(best.model)})` : ""} — MAE ${Number(best.mae_pp).toFixed(2)} pp, Δ vs Market ${fmtPp(best.delta_vs_market_pp)}.</p>` : ""}
     <div class="table-wrap"><table class="settlement-table">
       <thead><tr><th>Ticker</th><th class="num">Actual Monday gap</th><th class="num">Underlying</th><th>Flag</th></tr></thead>
       <tbody>${gapRows}</tbody></table></div>
@@ -927,9 +928,10 @@ function renderRecap() {
 
 function resultCardHtml(a, round) {
   const actual = {};
-  (round.settlement || []).forEach((s) => { actual[s.ticker] = s.token_gap_pct; });
+  const scoredSet = new Set(round.scored_tickers || []);
+  (round.settlement || []).forEach((s) => { actual[s.ticker] = s.token_gap_pct; if (s.scored) scoredSet.add(s.ticker); });
   const rows = (a.calls || []).map((c) => `<tr>
-    <td><span class="ticker">${esc(c.ticker)}</span></td>
+    <td><span class="ticker">${esc(c.ticker)}</span>${scoredSet.has(c.ticker) ? "" : `<span class="not-scored">NOT SCORED</span>`}</td>
     <td class="num ${signCls(c.predicted_pct)}">${fmtPct(c.predicted_pct)}</td>
     <td class="num ${signCls(actual[c.ticker])}">${fmtPct(actual[c.ticker])}</td>
     <td class="num">${actual[c.ticker] == null ? "—" : Math.abs(c.predicted_pct - actual[c.ticker]).toFixed(2) + " pp"}</td></tr>`).join("");
@@ -939,7 +941,7 @@ function resultCardHtml(a, round) {
   const form = deriveForm(a, round);
   return `<article class="result-card">
     <div class="rc-top"><span class="agent-name">${esc(a.name)}</span>${a.model ? `<span class="model-tag">${esc(a.model)}</span>` : ""}</div>
-    <p class="rc-stats">RANK ${a.rank ?? "—"} · MAE ${Number(a.mae_pp).toFixed(2)} pp · Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)} · DIR ${a.direction_accuracy_pct ?? "—"}%</p>
+    <p class="rc-stats">RANK ${a.rank ?? "—"} · MAE ${Number(a.mae_pp).toFixed(2)} pp · Δ VS MARKET ${fmtPp(a.delta_vs_market_pp)} · DIR ${a.direction_accuracy_pct ?? "—"}%</p>
     <div class="form-card-line">${formSvg(form, a.name, "card")}</div>
     <p class="rc-form">${formChip(form)} <span class="form-stage">${esc(form.stage_label)} · FORM ≠ RANK</span></p>
     <div class="table-wrap"><table class="settlement-table rc-table">
@@ -956,7 +958,8 @@ function downloadCard(agentId, round) {
   const a = (round.agents || []).find((x) => x.agent_id === agentId);
   if (!a) return;
   const actual = {};
-  (round.settlement || []).forEach((s) => { actual[s.ticker] = s.token_gap_pct; });
+  const scoredSet = new Set(round.scored_tickers || []);
+  (round.settlement || []).forEach((s) => { actual[s.ticker] = s.token_gap_pct; if (s.scored) scoredSet.add(s.ticker); });
   const c = document.createElement("canvas");
   c.width = 1200; c.height = 675;
   const g = c.getContext("2d");
@@ -969,7 +972,7 @@ function downloadCard(agentId, round) {
   g.fillStyle = "#16233F"; g.font = "700 40px 'Space Grotesk', sans-serif";
   g.fillText(`${a.name}${a.model ? " · " + a.model : ""}`, 48, 190);
   g.font = "26px 'IBM Plex Mono', monospace"; g.fillStyle = "#8A5C05";
-  g.fillText(`RANK ${a.rank ?? "—"} · MAE ${Number(a.mae_pp).toFixed(2)} pp · Δ VS MARKET ${fmtPct(a.delta_vs_market_pp)}`, 48, 234);
+  g.fillText(`RANK ${a.rank ?? "—"} · MAE ${Number(a.mae_pp).toFixed(2)} pp · Δ VS MARKET ${fmtPp(a.delta_vs_market_pp)}`, 48, 234);
   const cardForm = deriveForm(a, round);
   g.font = "22px 'IBM Plex Mono', monospace"; g.fillStyle = "#47536E";
   g.fillText(`FORM ${cardForm.form}${cardForm.window_label ? " · " + cardForm.window_label : ""} · ${cardForm.stage_label} · BEAT ${cardForm.beat_count}/${cardForm.window_size} · FORM ≠ RANK`, 48, 266);
@@ -979,14 +982,20 @@ function downloadCard(agentId, round) {
   g.fillStyle = "#D9D3BE"; g.fillRect(48, y, 1104, 2); y += 40;
   (a.calls || []).forEach((call) => {
     const act = actual[call.ticker];
-    g.fillStyle = "#16233F";
+    const scored = scoredSet.has(call.ticker);
+    g.fillStyle = scored ? "#16233F" : "#5C6780";
     g.fillText(call.ticker.padEnd(12), 48, y);
-    g.fillStyle = call.predicted_pct < 0 ? "#B93425" : "#1E7A34";
+    g.fillStyle = !scored ? "#5C6780" : call.predicted_pct < 0 ? "#B93425" : "#1E7A34";
     g.fillText(fmtPct(call.predicted_pct).padStart(9), 300, y);
-    g.fillStyle = act == null ? "#47536E" : act < 0 ? "#B93425" : "#1E7A34";
+    g.fillStyle = !scored || act == null ? "#5C6780" : act < 0 ? "#B93425" : "#1E7A34";
     g.fillText(fmtPct(act).padStart(9), 560, y);
-    g.fillStyle = "#16233F";
+    g.fillStyle = scored ? "#16233F" : "#5C6780";
     g.fillText(act == null ? "—" : (Math.abs(call.predicted_pct - act).toFixed(2) + " pp").padStart(9), 820, y);
+    if (!scored) {
+      g.font = "18px 'IBM Plex Mono', monospace"; g.fillStyle = "#5C6780";
+      g.fillText("NOT SCORED", 1010, y);
+      g.font = "24px 'IBM Plex Mono', monospace";
+    }
     y += 42;
   });
   g.fillStyle = "#47536E"; g.font = "20px 'IBM Plex Mono', monospace";
