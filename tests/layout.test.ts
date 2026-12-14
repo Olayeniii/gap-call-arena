@@ -72,6 +72,26 @@ describe("page hierarchy", () => {
     expect(css).toContain(".verify-spinner");
   });
 
+  it("post-lock board state: revealed caption, visible calls, view-calls affordance", () => {
+    const css = readFileSync(new URL("../web/style.css", import.meta.url), "utf8");
+    // Band wording switches on the server's calls_hidden_until_lock gate:
+    // pre-lock hides the call, post-lock states the reveal honestly.
+    expect(js).toContain("Calls revealed at lock (Mon 14 Dec 01:00 UTC)");
+    expect(js).toContain("First lamps light at settlement, Mon 14 Dec 14:30 UTC.");
+    expect(js).toContain("Commitment is shown; the call is not.");
+    expect(js).toContain("Locked — calls revealed");
+    // Judges see calls without hunting: inline strip + VIEW CALLS button.
+    expect(js).toContain("roster-calls");
+    expect(js).toContain("VIEW CALLS");
+    expect(js).toContain("data-view-calls");
+    expect(css).toContain(".roster-calls");
+    expect(css).toContain(".view-calls-btn");
+    // Mobile detail: own table class + truncated memo signature.
+    expect(js).toContain("history-table");
+    expect(js).toContain("memo-sig");
+    expect(css).toContain(".history-table");
+  });
+
   it("rail carries the four-step round timeline", () => {
     for (const id of ["tl-ref", "tl-commits", "tl-lock", "tl-settle"]) {
       expect(html).toContain(`id="${id}"`);

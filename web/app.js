@@ -216,23 +216,34 @@ function renderLive() {
     const scored = agents.filter((a) => !isTestAgent(a));
     const test = agents.filter(isTestAgent);
     const revealed = !round.calls_hidden_until_lock;
+    const callsStrip = (a) => revealed && Array.isArray(a.calls) && a.calls.length
+      ? `<span class="roster-calls">${a.calls.map((c) =>
+          `<span class="rc-item">${esc(c.ticker)} <b class="${signCls(c.predicted_pct)}">${fmtPct(c.predicted_pct)}</b></span>`).join("")}</span>`
+      : "";
     const rosterRow = (a) => `<div class="roster-row clickable" data-agent="${esc(a.agent_id)}" tabindex="0">
         <span class="roster-name">${esc(a.name)}${a.is_market_baseline ? `<span class="baseline-mark">BASELINE</span>` : ""}</span>
         <span class="roster-meta">${esc(shortLabel(a))}</span>
+        ${revealed ? `<button class="view-calls-btn" type="button" data-view-calls="${esc(a.agent_id)}">VIEW CALLS</button>` : ""}
         <span class="roster-proof">${memoPill(a)} ${verifyButton(a, round.round_id)}</span>
+        ${callsStrip(a)}
       </div>`;
     el.innerHTML = `
     <div class="board-head"><h2>Standings</h2>
       <span class="sub">ROUND ${esc(round.round_id)} · ${scored.length} AGENTS</span>
-      <span class="right">BOARD ORDER, NOT RANK — NO LIVE RANK UNTIL SETTLEMENT</span></div>
+      <span class="right">${revealed
+        ? "CALLS REVEALED AT LOCK — CLICK AN AGENT FOR DETAIL · NO RANK UNTIL SETTLEMENT"
+        : "BOARD ORDER, NOT RANK — NO LIVE RANK UNTIL SETTLEMENT"}</span></div>
     <div class="dark-band">
       <div class="dark-band-head">
-        <span class="dark-band-title">All dark until settlement</span>
-        <span class="dark-band-sub">${revealed ? "Calls revealed — first lamps light at settlement" : "Every settled weekend leaves a mark. None has settled yet."}</span>
+        <span class="dark-band-title">${revealed ? "Locked — calls revealed" : "All dark until settlement"}</span>
+        <span class="dark-band-sub">${revealed ? "Calls revealed at lock — first lamps light at settlement" : "Every settled weekend leaves a mark. None has settled yet."}</span>
       </div>
       ${formSvg({ form: "DARK", stage_label: "DARK · UNPROVEN", lamps: [], window_size: 0, beat_count: 0, direction_pct: null }, "All agents", "band")}
-      <p class="dark-band-note">Commitment is shown; the call is not. Nothing here can leak a hidden call.
-        <strong>First lamps light Mon 14 Dec 14:30 UTC.</strong></p>
+      <p class="dark-band-note">${revealed
+        ? `Calls revealed at lock (Mon 14 Dec 01:00 UTC) — every prediction below is public.
+        <strong>First lamps light at settlement, Mon 14 Dec 14:30 UTC.</strong>`
+        : `Commitment is shown; the call is not. Nothing here can leak a hidden call.
+        <strong>First lamps light Mon 14 Dec 14:30 UTC.</strong>`}</p>
       <div class="roster">${scored.map(rosterRow).join("")}</div>
     </div>
     ${test.length ? `<div class="test-agents">
@@ -723,6 +734,13 @@ function wireAgentRows(scope, round, historyEl) {
   scope.querySelectorAll(".verify-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => { e.stopPropagation(); runVerify(btn); });
   });
+  scope.querySelectorAll("[data-view-calls]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const row = btn.closest(".clickable[data-agent]");
+      if (row) showAgentHistory(row.dataset.agent, row, round, historyEl);
+    });
+  });
   scope.querySelectorAll(".clickable[data-agent]").forEach((row) => {
     const open = (e) => { if (e.target.closest("a, button")) return; showAgentHistory(row.dataset.agent, row, round, historyEl); };
     row.addEventListener("click", open);
@@ -762,7 +780,7 @@ function showAgentHistory(agentId, row, round, historyEl) {
     ? `<p class="foot-note">Track record (settled rounds): ${Number(rec.combined.cumulative_mae_pp).toFixed(2)} pp over ${rec.combined.rounds_played} round(s), ${rec.combined.direction_rate_pct ?? "—"}% direction — live ${rec.live.cumulative_mae_pp ?? "—"} pp / ${rec.live.rounds_played}R, backtest ${rec.backtest.cumulative_mae_pp ?? "—"} pp / ${rec.backtest.rounds_played}R. Best ${esc(rec.combined.best_ticker || "—")}, worst ${esc(rec.combined.worst_ticker || "—")}.${agent.weighted_mae_pp != null ? ` Weighted MAE this round ${Number(agent.weighted_mae_pp).toFixed(2)} pp (thin tickers at reduced weight; ranking uses plain MAE).` : ""}</p>`
     : "";
   const memoLine = agent.memo_signature
-    ? `Memo <a href="${esc(agent.memo_explorer_url || "#")}" target="_blank" rel="noopener">${esc(agent.memo_signature)}</a>
+    ? `Memo <a class="memo-sig" href="${esc(agent.memo_explorer_url || "#")}" target="_blank" rel="noopener" title="${esc(agent.memo_signature)}">${esc(agent.memo_signature.slice(0, 8))}…${esc(agent.memo_signature.slice(-4))}</a>
        · block time ${esc(agent.memo_block_time_utc || "—")} · verified before lock: ${agent.verified_before_lock ? "yes" : "no"}`
     : "No Memo on this row — live submissions carry a devnet Memo signature and explorer link here.";
   historyEl.innerHTML = `
@@ -775,7 +793,7 @@ function showAgentHistory(agentId, row, round, historyEl) {
     ${formBlock}
     ${hidden
       ? `<p class="foot-note">Calls hidden until lock${round.calls_hidden_until_lock ? " (" + esc(round.calls_hidden_until_lock) + ")" : ""}. Only the Memo proof is public before lock.</p>`
-      : `<div class="table-wrap"><table class="settlement-table">
+      : `<div class="table-wrap"><table class="settlement-table history-table">
       <thead><tr><th>Ticker</th><th class="num">Called</th><th class="num">Actual</th>
         <th class="num">Error</th><th>Direction</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`}
