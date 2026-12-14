@@ -23,8 +23,8 @@ import { loadDb, saveDb } from "../db.js";
 import { queryParam, sendJson, type ApiRequest, type ApiResponse } from "./_shared.js";
 
 // Settlement fetches 10 OHLCV windows + 10 Yahoo ranges through
-// rate-limit throttles with 429 backoff; 60 s was not enough (live
-// 504 on 2026-12-12). Fluid compute allows 300 s on Hobby.
+// rate-limit throttles with 429 backoff; 60 s is not enough.
+// Fluid compute allows 300 s on Hobby.
 export const config = { maxDuration: 300 };
 
 function header(req: ApiRequest, name: string): string | undefined {

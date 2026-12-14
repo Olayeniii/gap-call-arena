@@ -94,10 +94,21 @@ async function main(): Promise<void> {
     res.json({ ok: true, service: "gap-call-arena", data_by: "CoinGecko API" });
   });
 
-  // Error handler must be last.
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  // Error handler must be last. Malformed JSON is a client error
+  // (400 with a JSON body), never a bare 500.
+  app.use((err: Error & { type?: string; status?: number }, _req: Request, res: Response, _next: NextFunction) => {
+    const malformed = err.type === "entity.parse.failed" || err instanceof SyntaxError;
+    if (malformed) {
+      res.status(400).json({
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "Parse error: malformed JSON body" },
+        data_by: "CoinGecko API",
+      });
+      return;
+    }
     console.error(err);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: err.message, data_by: "CoinGecko API" });
   });
 
   app.listen(port, () => {

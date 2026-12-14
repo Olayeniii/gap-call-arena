@@ -123,7 +123,7 @@ async function main(): Promise<void> {
     const creds = loadCreds();
     for (const def of SEED_AGENT_DEFS) {
       if (def.key === "llmScout") {
-        // Live LLM Scout is a real LLM agent now (Ember, 2026-12-11):
+        // Live LLM Scout is a real LLM agent (Ember):
         // it reads get_round, reasons, and submits itself. The rules
         // stub must never overwrite its call. Backfill still uses the
         // stub rule for historical BACKTEST rows, labelled as such.

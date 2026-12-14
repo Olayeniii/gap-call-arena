@@ -5,7 +5,7 @@ import {
   mainnetSignerStatus,
   resolveMemoNetworkConfig,
 } from "../memo-network.js";
-import { sendJson, withArena, type ApiRequest, type ApiResponse } from "./_shared.js";
+import { sendError, sendJson, withArena, type ApiRequest, type ApiResponse } from "./_shared.js";
 export const config = { maxDuration: 60 };
 export default async function handler(_req: ApiRequest, res: ApiResponse): Promise<void> {
   try {
@@ -44,6 +44,6 @@ export default async function handler(_req: ApiRequest, res: ApiResponse): Promi
     });
     sendJson(res, 200, out);
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err), data_by: "CoinGecko API" });
+    sendError(res, err);
   }
 }

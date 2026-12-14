@@ -20,8 +20,8 @@
  * the existing settlement (idempotent). Any refusal/failure exits
  * non-zero with an "ERROR settle-live:" line.
  *
- * Monday 14 Dec 2026 (settle at 14:35 UTC):
- *   cd ~/workspace/long-tail/gap-call-arena/repo && npm run settle:live -- --round 2026-12-11
+ * Example (live round, settle at 14:35 UTC on settlement day):
+ *   npm run settle:live -- --round 2026-12-11
  */
 
 import { existsSync, readFileSync } from "node:fs";

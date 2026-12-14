@@ -1,5 +1,8 @@
-/** GET /api/leaderboard?scope=live|backtest[&round_id=...] */
-import { queryParam, sendJson, withArena, type ApiRequest, type ApiResponse } from "./_shared.js";
+/**
+ * GET /api/leaderboard?scope=live|backtest[&round_id=...]
+ * Unknown round → 404; scope/round mismatch → 400 (clean JSON).
+ */
+import { queryParam, sendError, sendJson, withArena, type ApiRequest, type ApiResponse } from "./_shared.js";
 export const config = { maxDuration: 60 };
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   try {
@@ -13,6 +16,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     );
     sendJson(res, 200, board);
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err), data_by: "CoinGecko API" });
+    sendError(res, err);
   }
 }

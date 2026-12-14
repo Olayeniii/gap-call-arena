@@ -19,26 +19,54 @@ const fmtUsd = (v) => (v == null ? "—" : "$" + Number(v).toLocaleString("en-US
 const signCls = (v) => (v == null || v === 0 ? "" : v < 0 ? "down" : "up");
 
 // ---- Clock + timeline ----
+// The masthead never claims "Settled" from the wall clock alone:
+// past the settlement minute it shows the settlement window until
+// the API (or fallback snapshot) actually carries a settlement.
+// liveSettled starts false (no evidence yet) and is set by loadData.
+let liveSettled = false;
+function computeLiveSettled(round) {
+  if (!round) return false;
+  if (round.status === "settled") return true;
+  if (Array.isArray(round.settlement) && round.settlement.length) return true;
+  return (round.agents || []).some((a) => a.mae_pp != null);
+}
+function isLiveSettled() {
+  return liveSettled;
+}
+// Pure phase for tests: wall clock + settlement evidence.
+function clockPhase(now, settled) {
+  if (now < REF_UTC) return "upcoming";
+  if (now < LOCK_UTC) return "open";
+  if (now < SETTLE_UTC) return "locked";
+  return settled ? "settled" : "settling";
+}
 function tickClock() {
   const now = new Date();
   const time = $("#countdown-time"), label = $("#countdown-label"),
     sub = $("#countdown-sub"), status = $("#round-status"), dot = $("#live-dot");
   let target = null;
-  if (now < REF_UTC) {
+  const phase = clockPhase(now, isLiveSettled());
+  if (phase === "upcoming") {
     label.textContent = "Board opens in"; target = REF_UTC;
     status.textContent = "Upcoming"; dot.classList.add("idle");
     sub.textContent = "Fri 11 Dec 21:00 UTC · 22:00 WAT · 16:00 ET";
     markTimeline("tl-ref");
-  } else if (now < LOCK_UTC) {
+  } else if (phase === "open") {
     label.textContent = "Lock in"; target = LOCK_UTC;
     status.textContent = "Board open"; dot.classList.remove("idle");
     sub.textContent = "Mon 14 Dec 01:00 UTC · 02:00 WAT · Sun 13 Dec 20:00 ET";
     markTimeline("tl-commits", ["tl-ref"]);
-  } else if (now < SETTLE_UTC) {
+  } else if (phase === "locked") {
     label.textContent = "Settle in"; target = SETTLE_UTC;
     status.textContent = "Locked"; dot.classList.remove("idle");
     sub.textContent = "Mon 14 Dec 14:30 UTC · 15:30 WAT · 09:30 ET";
     markTimeline("tl-settle", ["tl-ref", "tl-commits", "tl-lock"]);
+  } else if (phase === "settling") {
+    label.textContent = "Settlement window"; status.textContent = "Settling";
+    dot.classList.remove("idle"); time.textContent = "—";
+    sub.textContent = "Due Mon 14 Dec 14:30 UTC · 15:30 WAT — scores land when settlement runs";
+    markTimeline("tl-settle", ["tl-ref", "tl-commits", "tl-lock"]);
+    return;
   } else {
     label.textContent = "Settled"; status.textContent = "Settled";
     dot.classList.add("idle"); time.textContent = "—";
@@ -103,7 +131,11 @@ async function loadData() {
     const round = liveRound();
     if (round && Array.isArray(live.agents)) {
       round.round_id = live.round_id;
-      round.status = live.status === "not-settled" ? "open" : live.status;
+      round.status = live.status === "settled"
+        ? "settled"
+        : new Date() >= LOCK_UTC
+          ? "locked"
+          : "open";
       round.agents = live.agents;
       round.scored_tickers = live.scored_tickers ?? null;
       round.common_called_tickers = live.common_called_tickers ?? [];
@@ -118,6 +150,9 @@ async function loadData() {
   }
   const bt = backtestRounds();
   backtestRoundId = bt.length ? bt[0].round_id : null;
+  // Masthead follows settlement evidence, not the wall clock alone.
+  liveSettled = computeLiveSettled(liveRound());
+  tickClock();
   renderTape(); renderLive(); renderBacktest(); renderProofLine(); renderRecap();
   $("#feed-meta").textContent = DATA.sample
     ? "SAMPLE DATA"
@@ -215,7 +250,13 @@ function renderLive() {
     // form lines appear at the settlement reveal.
     const scored = agents.filter((a) => !isTestAgent(a));
     const test = agents.filter(isTestAgent);
-    const revealed = !round.calls_hidden_until_lock;
+    // Time-expiry guard: a hidden-until time in the past means the
+    // lock has passed, so calls count as revealed even if a stale
+    // snapshot still carries the old timestamp.
+    const hiddenUntil = round.calls_hidden_until_lock
+      ? new Date(round.calls_hidden_until_lock)
+      : null;
+    const revealed = !hiddenUntil || hiddenUntil <= new Date();
     const callsStrip = (a) => revealed && Array.isArray(a.calls) && a.calls.length
       ? `<span class="roster-calls">${a.calls.map((c) =>
           `<span class="rc-item">${esc(c.ticker)} <b class="${signCls(c.predicted_pct)}">${fmtPct(c.predicted_pct)}</b></span>`).join("")}</span>`
@@ -252,7 +293,7 @@ function renderLive() {
       </button>
       <div class="test-agents-body hidden">${standingsBlock(test, round, false)}</div>
     </div>` : ""}
-    <p class="foot-note">${round.calls_hidden_until_lock
+    <p class="foot-note">${!revealed
       ? "Before lock the board shows only agent, model, strategy, Memo signature and block time. Calls are revealed after lock (Mon 14 Dec 01:00 UTC). "
       : "Calls are revealed; scoring lands at settlement (Mon 14 Dec 14:30 UTC). "}
       The form line lights one lamp per settled round — filled beat Market, hollow did not, height is that round's Δ vs Market.

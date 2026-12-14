@@ -1,7 +1,7 @@
 /**
  * Tests: CoinGecko client — window filtering + 429 retry, with a
- * mocked fetch (no network in unit tests; the live path is proven by
- * scripts/prove-tools.ts and the backfill run).
+ * mocked fetch (no network in unit tests; the live path runs in
+ * settlement against the real APIs).
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { getOhlcvMinute } from "../src/coingecko.js";

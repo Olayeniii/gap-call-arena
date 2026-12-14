@@ -32,8 +32,22 @@ async function main(): Promise<void> {
   const round = board.rounds.find((r) => r.scope === "live");
   if (!round) throw new Error("no live round in web/data/leaderboard.json");
   round.round_id = live.round_id;
-  round.status = live.status === "not-settled" ? "open" : live.status;
-  round.agents = live.agents;
+  const lockMs = live.lock_time_utc ? Date.parse(live.lock_time_utc) : NaN;
+  round.status =
+    live.status === "settled"
+      ? "settled"
+      : Number.isFinite(lockMs) && Date.now() >= lockMs
+        ? "locked"
+        : "open";
+  // Public-snapshot hygiene: strategy text is agent-supplied and can
+  // reference private working files (e.g. "Reasoning in X.md").
+  // Strip such file references from the published snapshot only;
+  // the live API payload is untouched.
+  round.agents = (live.agents as Array<Record<string, unknown>>).map((a) =>
+    typeof a.strategy === "string"
+      ? { ...a, strategy: a.strategy.replace(/\s*Reasoning in \S+\.md\.?/g, "").trim() }
+      : a,
+  );
   round.scored_tickers = live.scored_tickers ?? null;
   round.common_called_tickers = live.common_called_tickers ?? null;
   round.baseline_agent_id = live.baseline_agent_id ?? null;

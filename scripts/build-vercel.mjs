@@ -1,8 +1,7 @@
 /**
  * Bundle the Vercel API functions into self-contained ESM files.
  * Vercel's per-file TS transpile does not trace imports into src/ or
- * node_modules for this project layout (verified live 2026-12-11:
- * FUNCTION_INVOCATION_FAILED, "Cannot find package '@vercel/blob'"),
+ * node_modules for this project layout,
  * so each api/*.ts entry is bundled with esbuild into .api-bundle/.
  * Deploy staging = .api-bundle/ as api/, web/ as public/ + web/,
  * package.json, vercel.json. See README Deployment.

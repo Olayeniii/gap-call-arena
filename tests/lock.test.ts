@@ -1,7 +1,7 @@
 /**
  * Tests: submit_call lock validation + auth + Memo-first ordering.
  * Uses a fake Memo writer (no chain) and a fixed clock — the real
- * Memo path is proven live in scripts/prove-tools.ts, not here.
+ * Memo path is exercised against the deployed server, not here.
  */
 import { describe, expect, it, beforeEach } from "vitest";
 import { mkdtempSync } from "node:fs";

@@ -3,8 +3,9 @@
  * Recomputes the call hash and reads the Memo back from Solana.
  * Pre-lock: commitment verdict only, no call values. Post-lock: calls
  * and recomputed hash included. Not an MCP tool.
+ * Unknown agent / round / no submission → 404 (clean JSON).
  */
-import { queryParam, sendJson, withArena, type ApiRequest, type ApiResponse } from "./_shared.js";
+import { queryParam, sendError, sendJson, withArena, type ApiRequest, type ApiResponse } from "./_shared.js";
 export const config = { maxDuration: 30 };
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   try {
@@ -17,6 +18,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const result = await withArena((service) => service.verifyCall(agentId, roundId));
     sendJson(res, 200, result);
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err), data_by: "CoinGecko API" });
+    sendError(res, err);
   }
 }

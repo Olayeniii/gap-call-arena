@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { ArenaService, warmPriceCache } from "../server.js";
+import { ArenaService, httpStatusForError, warmPriceCache } from "../server.js";
 import { ensureSigner, syncDbDown, syncDbUp } from "../blob-store.js";
 
 // Cold-start warm: as soon as an instance boots, pull storage + signer
@@ -40,6 +40,17 @@ export function sendJson(res: ApiResponse, code: number, body: unknown): void {
   res.setHeader("content-type", "application/json");
   res.setHeader("access-control-allow-origin", "*");
   res.end(JSON.stringify(body, null, 2));
+}
+
+/**
+ * Domain-error response: not-found → 404, bad request → 400, anything
+ * else → 500. Body shape is unchanged ({ error, data_by }).
+ */
+export function sendError(res: ApiResponse, err: unknown): void {
+  sendJson(res, httpStatusForError(err), {
+    error: err instanceof Error ? err.message : String(err),
+    data_by: "CoinGecko API",
+  });
 }
 
 export function queryParam(req: ApiRequest, name: string): string | undefined {

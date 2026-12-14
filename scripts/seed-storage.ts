@@ -147,7 +147,7 @@ const SEED_STRATEGIES: Record<string, { strategy: string; model: string; baselin
   },
   llmScout: {
     strategy:
-      "Real LLM agent (Ember): reads get_round, reasons over reference vs weekend prices, submits via MCP. Reasoning in LLM-CALL-2026-12-11.md.",
+      "Real LLM agent (Ember): reads get_round, reasons over reference vs weekend prices, submits via MCP.",
     model: "Ember (real LLM)",
     baseline: false,
   },

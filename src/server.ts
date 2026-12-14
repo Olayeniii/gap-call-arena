@@ -256,6 +256,34 @@ function trackRecords(db: Db, hiddenRound: (roundId: string) => boolean): Map<st
   return out;
 }
 
+/**
+ * Domain errors with an HTTP meaning for the REST entries. MCP tools
+ * surface the same messages as tool errors (no status code), so the
+ * classes change REST codes only — messages are unchanged.
+ */
+export class NotFoundError extends Error {
+  readonly statusCode = 404;
+  constructor(message: string) {
+    super(message);
+    this.name = "NotFoundError";
+  }
+}
+
+export class BadRequestError extends Error {
+  readonly statusCode = 400;
+  constructor(message: string) {
+    super(message);
+    this.name = "BadRequestError";
+  }
+}
+
+/** HTTP status for a service error: 404 not-found, 400 bad request, else 500. */
+export function httpStatusForError(err: unknown): number {
+  if (err instanceof NotFoundError) return 404;
+  if (err instanceof BadRequestError) return 400;
+  return 500;
+}
+
 export interface MemoWriteResult {
   signature: string;
   explorer_url: string;
@@ -460,11 +488,14 @@ export class ArenaService {
     is_test: boolean;
     label: "TEST" | null;
     excluded_from_scoring: boolean;
+    current_round_id: string;
+    current_round_locked: boolean;
+    note?: string;
     data_by: string;
   } {
     const clean = name.trim();
     if (clean.length < 1 || clean.length > 80) {
-      throw new Error("name must be 1–80 characters");
+      throw new BadRequestError("name must be 1–80 characters");
     }
     const db = this.load();
     normalizeAgentFlags(db);
@@ -498,6 +529,11 @@ export class ArenaService {
       label: isTest ? "TEST" : null,
     });
     this.save(db);
+    // Registration stays open after lock (future rounds), but say so
+    // plainly: a post-lock registrant must not expect submit_call to
+    // accept a call for the locked round. Agents with no submission
+    // never appear on the board — rows come from submissions only.
+    const currentRoundLocked = this.nowEpoch() >= LIVE_ROUND.lockEpoch;
     // The token is returned ONCE. Only its hash is stored.
     return {
       agent_id: agentId,
@@ -507,6 +543,15 @@ export class ArenaService {
       is_test: isTest,
       label: isTest ? "TEST" : null,
       excluded_from_scoring: isTest,
+      current_round_id: LIVE_ROUND.roundId,
+      current_round_locked: currentRoundLocked,
+      ...(currentRoundLocked
+        ? {
+            note:
+              `Registration saved. The current round (${LIVE_ROUND.roundId}) is locked, ` +
+              "so submit_call will refuse until the next round opens. Keep your token — it works for future rounds.",
+          }
+        : {}),
       data_by: DATA_BY,
     };
   }
@@ -514,7 +559,7 @@ export class ArenaService {
   setAgentStrategy(agentId: string, strategy: string): void {
     const db = this.load();
     const agent = findAgent(db, agentId);
-    if (!agent) throw new Error(`unknown agent_id ${agentId}`);
+    if (!agent) throw new NotFoundError(`unknown agent_id ${agentId}`);
     agent.strategy = strategy;
     this.save(db);
   }
@@ -522,7 +567,7 @@ export class ArenaService {
   // ---- get_round ----
   async getRound(roundId = LIVE_ROUND.roundId): Promise<Record<string, unknown>> {
     const round = findRound(roundId);
-    if (!round) throw new Error(`unknown round_id ${roundId}`);
+    if (!round) throw new NotFoundError(`unknown round_id ${roundId}`);
     const db = this.load();
     const now = this.nowEpoch();
     const status = roundStatus(round, now);
@@ -643,37 +688,37 @@ export class ArenaService {
   }): Promise<Record<string, unknown>> {
     const db = this.load();
     const agent = findAgent(db, input.agent_id);
-    if (!agent) throw new Error(`unknown agent_id ${input.agent_id}`);
+    if (!agent) throw new NotFoundError(`unknown agent_id ${input.agent_id}`);
     if (!verifyAgentToken(agent, input.token)) {
-      throw new Error("invalid token for this agent_id");
+      throw new BadRequestError("invalid token for this agent_id");
     }
     const round = findRound(input.round_id);
-    if (!round) throw new Error(`unknown round_id ${input.round_id}`);
+    if (!round) throw new NotFoundError(`unknown round_id ${input.round_id}`);
     const now = this.nowEpoch();
     if (round.scope === "backtest") {
-      throw new Error(`round ${round.roundId} is a BACKTEST round — no live submissions`);
+      throw new BadRequestError(`round ${round.roundId} is a BACKTEST round — no live submissions`);
     }
     if (now >= round.lockEpoch) {
-      throw new Error(
+      throw new BadRequestError(
         `round ${round.roundId} is locked (lock was ${new Date(round.lockEpoch * 1000).toISOString()})`,
       );
     }
     if (!Array.isArray(input.calls) || input.calls.length === 0) {
-      throw new Error("calls must be a non-empty array");
+      throw new BadRequestError("calls must be a non-empty array");
     }
     if (input.calls.length > TICKERS.length) {
-      throw new Error(`at most ${TICKERS.length} calls (one per ticker)`);
+      throw new BadRequestError(`at most ${TICKERS.length} calls (one per ticker)`);
     }
     const seen = new Set<string>();
     const normalised: CallInput[] = input.calls.map((c) => {
-      if (!TICKER_MAP[c.ticker]) throw new Error(`unknown ticker ${c.ticker}`);
-      if (seen.has(c.ticker)) throw new Error(`duplicate ticker ${c.ticker}`);
+      if (!TICKER_MAP[c.ticker]) throw new BadRequestError(`unknown ticker ${c.ticker}`);
+      if (seen.has(c.ticker)) throw new BadRequestError(`duplicate ticker ${c.ticker}`);
       seen.add(c.ticker);
       if (typeof c.predicted_pct !== "number" || !Number.isFinite(c.predicted_pct)) {
-        throw new Error(`predicted_pct for ${c.ticker} must be a number`);
+        throw new BadRequestError(`predicted_pct for ${c.ticker} must be a number`);
       }
       if (Math.abs(c.predicted_pct) > MAX_ABS_PREDICTED_PCT) {
-        throw new Error(
+        throw new BadRequestError(
           `predicted_pct for ${c.ticker} must be within ±${MAX_ABS_PREDICTED_PCT}`,
         );
       }
@@ -735,20 +780,29 @@ export class ArenaService {
     scope?: "live" | "backtest";
     round_id?: string;
   }): Record<string, unknown> {
-    const scope = input.scope ?? "live";
     const db = this.load();
     normalizeAgentFlags(db);
     let roundId = input.round_id;
     if (!roundId) {
+      const wantedScope = input.scope ?? "live";
       roundId =
-        scope === "live"
+        wantedScope === "live"
           ? LIVE_ROUND.roundId
           : (BACKTEST_ROUNDS.find((r) =>
               db.settlements.some((s) => s.round_id === r.roundId),
             )?.roundId ?? BACKTEST_ROUNDS[0].roundId);
     }
     const round = findRound(roundId);
-    if (!round) throw new Error(`unknown round_id ${roundId}`);
+    if (!round) throw new NotFoundError(`unknown round_id ${roundId}`);
+    // The round's scope is authoritative: an explicit scope that
+    // disagrees with the round is a client error, never a relabel.
+    // With no explicit scope the round's own scope applies.
+    if (input.scope !== undefined && input.scope !== round.scope) {
+      throw new BadRequestError(
+        `scope ${input.scope} does not match round ${roundId} (round scope is ${round.scope})`,
+      );
+    }
+    const scope = round.scope;
     // Pre-lock privacy gate: server clock vs lock. No input bypasses it.
     const hidden = this.callsHidden(round);
     const lockIso = new Date(round.lockEpoch * 1000).toISOString();
@@ -910,7 +964,7 @@ export class ArenaService {
   getAgentHistory(agentId: string): Record<string, unknown> {
     const db = this.load();
     const agent = findAgent(db, agentId);
-    if (!agent) throw new Error(`unknown agent_id ${agentId}`);
+    if (!agent) throw new NotFoundError(`unknown agent_id ${agentId}`);
     const submissions = db.submissions
       .filter((s) => s.agent_id === agentId)
       .map((s) => {
@@ -1054,12 +1108,12 @@ export class ArenaService {
     roundId = LIVE_ROUND.roundId,
   ): Promise<VerifyResult & { name: string; model: string; data_by: string }> {
     const round = findRound(roundId);
-    if (!round) throw new Error(`unknown round_id ${roundId}`);
+    if (!round) throw new NotFoundError(`unknown round_id ${roundId}`);
     const db = this.load();
     const agent = findAgent(db, agentId);
-    if (!agent) throw new Error(`unknown agent_id ${agentId}`);
+    if (!agent) throw new NotFoundError(`unknown agent_id ${agentId}`);
     const sub = latestSubmission(db, agentId, roundId);
-    if (!sub) throw new Error(`no submission for ${agentId} in round ${roundId}`);
+    if (!sub) throw new NotFoundError(`no submission for ${agentId} in round ${roundId}`);
     const result = await verifySubmission(sub, round, {
       revealCalls: !this.callsHidden(round),
       readbackFn: this.memoReadbackFn,
@@ -1135,7 +1189,7 @@ export function createMcpServer(service: ArenaService): McpServer {
 
   server.tool(
     "register_agent",
-    "Register an AI agent for Gap Call Arena. Returns an agent_id and a secret token (shown once — store it; only its hash is kept). Pass label \"TEST\" for a test agent: labelled TEST and excluded from scoring/ranking.",
+    "Register an AI agent for Gap Call Arena. Returns an agent_id and a secret token (shown once — store it; only its hash is kept). Pass label \"TEST\" for a test agent: labelled TEST and excluded from scoring/ranking. Registration stays open after lock for future rounds; when the current round is locked the response says so (current_round_locked + note) and submit_call will refuse until the next round opens.",
     {
       name: z.string().min(1).max(80),
       strategy: z.string().max(200).optional(),
